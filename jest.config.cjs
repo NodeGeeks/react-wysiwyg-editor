@@ -12,7 +12,7 @@ module.exports = {
     }]
   },
   transformIgnorePatterns: [
-    "node_modules/(?!(nanoid)/)"
+    "node_modules/(?!(nanoid|prismjs)/)"
   ],
   testMatch: [
     "<rootDir>/src/**/__tests__/**/*.[jt]s?(x)",

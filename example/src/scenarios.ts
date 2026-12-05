@@ -95,7 +95,7 @@ export const scenarios: Scenario[] = [
       {
         name: 'How-to article',
         content:
-          '<h1>How to reset a user password</h1><p>Use this runbook when a customer cannot sign in.</p><h2>Steps</h2><ol><li>Open the customer record</li><li>Choose <strong>Reset password</strong></li><li>Share the temporary link securely</li></ol><h2>CLI alternative</h2><pre><code>ops users reset-password --id USER_ID</code></pre>',
+          '<h1>How to reset a user password</h1><p>Use this runbook when a customer cannot sign in.</p><h2>Steps</h2><ol><li>Open the customer record</li><li>Choose <strong>Reset password</strong></li><li>Share the temporary link securely</li></ol><h2>CLI alternative</h2><pre class="wysiwyg-code-block" data-language="bash"><code class="language-bash">ops users reset-password --id USER_ID</code></pre>',
       },
     ],
     bindings: {},

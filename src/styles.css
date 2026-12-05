@@ -181,6 +181,119 @@
   overflow-x: auto;
 }
 
+.nodegeeks-react-wysiwyg-editor pre.wysiwyg-code-block {
+  position: relative;
+  margin: 12px 0;
+  padding-top: 36px;
+  border: 1px solid var(--wysiwyg-border);
+  background: #f8f9fa;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.nodegeeks-react-wysiwyg-editor pre.wysiwyg-code-block code {
+  background: transparent;
+  padding: 0;
+  display: block;
+  min-height: 1.5em;
+}
+
+.wysiwyg-code-lang {
+  position: absolute;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  pointer-events: auto;
+}
+
+.wysiwyg-code-lang__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.wysiwyg-code-lang__select {
+  appearance: none;
+  border: 1px solid var(--wysiwyg-border);
+  border-radius: 6px;
+  background: var(--wysiwyg-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235f6b7a' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center;
+  color: var(--wysiwyg-text);
+  font-size: 12px;
+  font-family: var(--wysiwyg-font);
+  line-height: 1.2;
+  padding: 4px 28px 4px 10px;
+  min-width: 140px;
+  max-width: 100%;
+  box-shadow: 0 1px 2px rgba(15, 20, 26, 0.08);
+  cursor: pointer;
+}
+
+.wysiwyg-code-lang__select:hover,
+.wysiwyg-code-lang__select:focus {
+  border-color: var(--wysiwyg-border-focus);
+  outline: none;
+}
+
+/* Prism token colors — clean Google Docs-like palette */
+.nodegeeks-react-wysiwyg-editor .token.comment,
+.nodegeeks-react-wysiwyg-editor .token.prolog,
+.nodegeeks-react-wysiwyg-editor .token.doctype,
+.nodegeeks-react-wysiwyg-editor .token.cdata {
+  color: #6a737d;
+}
+
+.nodegeeks-react-wysiwyg-editor .token.punctuation {
+  color: #24292f;
+}
+
+.nodegeeks-react-wysiwyg-editor .token.property,
+.nodegeeks-react-wysiwyg-editor .token.tag,
+.nodegeeks-react-wysiwyg-editor .token.boolean,
+.nodegeeks-react-wysiwyg-editor .token.number,
+.nodegeeks-react-wysiwyg-editor .token.constant,
+.nodegeeks-react-wysiwyg-editor .token.symbol,
+.nodegeeks-react-wysiwyg-editor .token.deleted {
+  color: #0550ae;
+}
+
+.nodegeeks-react-wysiwyg-editor .token.selector,
+.nodegeeks-react-wysiwyg-editor .token.attr-name,
+.nodegeeks-react-wysiwyg-editor .token.string,
+.nodegeeks-react-wysiwyg-editor .token.char,
+.nodegeeks-react-wysiwyg-editor .token.builtin,
+.nodegeeks-react-wysiwyg-editor .token.inserted {
+  color: #0a3069;
+}
+
+.nodegeeks-react-wysiwyg-editor .token.operator,
+.nodegeeks-react-wysiwyg-editor .token.entity,
+.nodegeeks-react-wysiwyg-editor .token.url,
+.nodegeeks-react-wysiwyg-editor .language-css .token.string,
+.nodegeeks-react-wysiwyg-editor .style .token.string {
+  color: #953800;
+}
+
+.nodegeeks-react-wysiwyg-editor .token.atrule,
+.nodegeeks-react-wysiwyg-editor .token.attr-value,
+.nodegeeks-react-wysiwyg-editor .token.keyword {
+  color: #cf222e;
+}
+
+.nodegeeks-react-wysiwyg-editor .token.function,
+.nodegeeks-react-wysiwyg-editor .token.class-name {
+  color: #8250df;
+}
+
+.nodegeeks-react-wysiwyg-editor .token.regex,
+.nodegeeks-react-wysiwyg-editor .token.important,
+.nodegeeks-react-wysiwyg-editor .token.variable {
+  color: #953800;
+}
+
 .nodegeeks-react-wysiwyg-editor blockquote {
   margin: 0.5em 0;
   padding: 0.25em 0 0.25em 12px;
