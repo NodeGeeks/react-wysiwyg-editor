@@ -14,10 +14,12 @@ import { Template } from "./types/Template";
 import { applyBindingsToElement, processBindings } from "./utils/bindings";
 import {
     applyCodeBlockLanguage,
-    createCodeBlockHtml,
+    CODE_BLOCK_CLASS,
+    createCodeBlockElement,
     findCodeBlock,
     getCodeBlockLanguage,
     highlightAllCodeBlocks,
+    placeCaretInCodeBlock,
     rehighlightActiveCodeBlock
 } from "./utils/codeHighlight";
 import { sanitizeHtml } from "./utils/sanitizeHtml";
@@ -133,8 +135,12 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     const formatState = useFormatState(editorRef);
     const [storedSelection, setStoredSelection] = React.useState<Range | null>(null);
     const [showTablePopover, setShowTablePopover] = React.useState(false);
-    const [activeCodeBlock, setActiveCodeBlock] = React.useState<HTMLPreElement | null>(null);
-    const [codeLangPos, setCodeLangPos] = React.useState<{ top: number; left: number; width: number } | null>(null);
+    const [codeBlocks, setCodeBlocks] = React.useState<Array<{
+        id: string;
+        language: string;
+        top: number;
+        left: number;
+    }>>([]);
     const tablePopoverRef = React.useRef<HTMLDivElement>(null);
     const containerRef = React.useRef<HTMLDivElement>(null);
     const isInternalUpdate = React.useRef(false);
@@ -177,36 +183,31 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         };
     };
 
-    const syncActiveCodeBlock = React.useCallback(() => {
-        if (!editorRef.current || !containerRef.current) {
-            setActiveCodeBlock(null);
-            setCodeLangPos(null);
-            return;
-        }
-
-        const selection = window.getSelection();
-        if (!selection || selection.rangeCount === 0) {
-            setActiveCodeBlock(null);
-            setCodeLangPos(null);
-            return;
-        }
-
-        const pre = findCodeBlock(selection.anchorNode, editorRef.current);
-        if (!pre || !resolvedFeatures.codeBlock) {
-            setActiveCodeBlock(null);
-            setCodeLangPos(null);
+    const syncCodeBlockPickers = React.useCallback(() => {
+        if (!editorRef.current || !containerRef.current || !resolvedFeatures.codeBlock || !editable) {
+            setCodeBlocks([]);
             return;
         }
 
         const containerRect = containerRef.current.getBoundingClientRect();
-        const preRect = pre.getBoundingClientRect();
-        setActiveCodeBlock(pre);
-        setCodeLangPos({
-            top: preRect.top - containerRect.top + containerRef.current.scrollTop + 6,
-            left: preRect.left - containerRect.left + containerRef.current.scrollLeft + 8,
-            width: Math.min(preRect.width - 16, 180),
-        });
-    }, [resolvedFeatures.codeBlock]);
+        const pres = Array.from(
+            editorRef.current.querySelectorAll<HTMLPreElement>(`pre.${CODE_BLOCK_CLASS}, pre[data-language]`)
+        );
+
+        setCodeBlocks(pres.map((pre, index) => {
+            pre.classList.add(CODE_BLOCK_CLASS);
+            if (!pre.dataset.codeId) {
+                pre.dataset.codeId = `code-${index}-${Math.random().toString(36).slice(2, 7)}`;
+            }
+            const preRect = pre.getBoundingClientRect();
+            return {
+                id: pre.dataset.codeId,
+                language: getCodeBlockLanguage(pre),
+                top: preRect.top - containerRect.top + containerRef.current!.scrollTop + 8,
+                left: preRect.left - containerRect.left + containerRef.current!.scrollLeft + 8,
+            };
+        }));
+    }, [editable, resolvedFeatures.codeBlock]);
 
     React.useEffect(() => {
         if (editorRef.current) {
@@ -219,11 +220,17 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
                 const next = getCaretPosition();
                 if (next) setSelectionState(next);
             }
-            syncActiveCodeBlock();
+            syncCodeBlockPickers();
         };
         document.addEventListener("selectionchange", handleSelectionChange);
+        const editor = editorRef.current;
+        editor?.addEventListener("scroll", syncCodeBlockPickers);
+        window.addEventListener("resize", syncCodeBlockPickers);
+        requestAnimationFrame(syncCodeBlockPickers);
         return () => {
             document.removeEventListener("selectionchange", handleSelectionChange);
+            editor?.removeEventListener("scroll", syncCodeBlockPickers);
+            window.removeEventListener("resize", syncCodeBlockPickers);
         };
     }, []);
 
@@ -233,8 +240,9 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         if (editorRef.current.innerHTML !== processedContent) {
             editorRef.current.innerHTML = processedContent;
             highlightAllCodeBlocks(editorRef.current);
+            requestAnimationFrame(syncCodeBlockPickers);
         }
-    }, [content, bindings]);
+    }, [content, bindings, syncCodeBlockPickers]);
 
     React.useEffect(() => {
         if (!editorRef.current) return;
@@ -271,7 +279,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             if (highlightTimer.current) clearTimeout(highlightTimer.current);
             highlightTimer.current = setTimeout(() => {
                 rehighlightActiveCodeBlock(pre);
-                syncActiveCodeBlock();
+                syncCodeBlockPickers();
             }, 250);
         }
     };
@@ -423,22 +431,40 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     const handleFontFamily = (font: string) => execCommand("fontName", font);
     const handleBlockquote = () => execCommand("formatBlock", "blockquote");
     const handleCodeBlock = () => {
-        insertHtmlAtCaret(createCodeBlockHtml("plaintext", "\n"));
-        requestAnimationFrame(() => {
-            if (!editorRef.current) return;
-            highlightAllCodeBlocks(editorRef.current);
-            syncActiveCodeBlock();
-        });
+        if (!editorRef.current || !editable) return;
+        editorRef.current.focus();
+
+        const pre = createCodeBlockElement("plaintext", "\n");
+        const selection = window.getSelection();
+        const anchor = selection && selection.rangeCount > 0 ? selection.anchorNode : null;
+
+        if (anchor && editorRef.current.contains(anchor)) {
+            let block: Node = anchor.nodeType === Node.TEXT_NODE ? (anchor.parentNode as Node) : anchor;
+            while (block.parentNode && block.parentNode !== editorRef.current) {
+                block = block.parentNode;
+            }
+            if (block.parentNode === editorRef.current) {
+                block.parentNode.insertBefore(pre, block.nextSibling);
+            } else {
+                editorRef.current.appendChild(pre);
+            }
+        } else {
+            editorRef.current.appendChild(pre);
+        }
+
+        placeCaretInCodeBlock(pre);
+        publishContent(editorRef.current.innerHTML);
+        requestAnimationFrame(syncCodeBlockPickers);
     };
     const handleHorizontalRule = () => execCommand("insertHorizontalRule");
 
-    const handleCodeLanguageChange = (language: string) => {
-        if (!activeCodeBlock || !editable) return;
-        applyCodeBlockLanguage(activeCodeBlock, language);
-        if (editorRef.current) {
-            publishContent(editorRef.current.innerHTML);
-        }
-        syncActiveCodeBlock();
+    const handleCodeLanguageChange = (codeId: string, language: string) => {
+        if (!editorRef.current || !editable) return;
+        const pre = editorRef.current.querySelector<HTMLPreElement>(`pre[data-code-id="${codeId}"]`);
+        if (!pre) return;
+        applyCodeBlockLanguage(pre, language);
+        publishContent(editorRef.current.innerHTML);
+        requestAnimationFrame(syncCodeBlockPickers);
     };
 
     const handleInsertVariable = (path: string) => {
@@ -587,15 +613,16 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
                     maxHeight: toCssSize(maxHeight),
                 }}
             />
-            {editable && activeCodeBlock && codeLangPos ? (
+            {codeBlocks.map((block) => (
                 <CodeBlockLanguageSelect
-                    language={getCodeBlockLanguage(activeCodeBlock)}
-                    top={codeLangPos.top}
-                    left={codeLangPos.left}
-                    width={codeLangPos.width}
-                    onChange={handleCodeLanguageChange}
+                    key={block.id}
+                    id={`wysiwyg-code-lang-${block.id}`}
+                    language={block.language}
+                    top={block.top}
+                    left={block.left}
+                    onChange={(language) => handleCodeLanguageChange(block.id, language)}
                 />
-            ) : null}
+            ))}
             {debug ? <DebugPanel selectionState={selectionState} /> : null}
         </div>
     );

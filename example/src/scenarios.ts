@@ -100,7 +100,7 @@ export const scenarios: Scenario[] = [
     ],
     bindings: {},
     initialContent:
-      '<h1>Incident response checklist</h1><p>Use this article during Sev-1 / Sev-2 events.</p><ul><li>Declare the incident channel</li><li>Assign an incident commander</li><li>Capture timeline notes every 15 minutes</li></ul>',
+      '<h1>Incident response checklist</h1><p>Use this article during Sev-1 / Sev-2 events.</p><ul><li>Declare the incident channel</li><li>Assign an incident commander</li><li>Capture timeline notes every 15 minutes</li></ul><pre class="wysiwyg-code-block" data-language="bash"><code class="language-bash">ops incident declare --sev 1</code></pre>',
   },
   {
     id: 'notes',
