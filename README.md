@@ -1,18 +1,22 @@
 # React WYSIWYG Editor
 
-A feature-rich WYSIWYG editor for React with text formatting, templates, and nested data bindings.
+A feature-rich WYSIWYG editor for React with text formatting, templates, nested data bindings, and per-surface feature presets — designed to embed cleanly in Cloudscape apps (tickets, CRM, knowledge base, tasks, ops, web builder).
 
 [![CI](https://github.com/NodeGeeks/react-wysiwyg-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/NodeGeeks/react-wysiwyg-editor/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/nodegeeks-react-wysiwyg-editor.svg)](https://www.npmjs.com/package/nodegeeks-react-wysiwyg-editor)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
+**Live demo:** after Pages is enabled, https://nodegeeks.github.io/react-wysiwyg-editor/  
+**Local demo:** `npm run demo:dev` (Cloudscape multi-scenario app in `/example`)
+
 ## Features
 
-- Rich text editing (bold, italic, underline, lists, alignment)
-- Text color and font size controls
-- Link and image insertion
-- Table insertion
-- Template support with live variable bindings
+- Rich text editing (bold, italic, underline, strikethrough, headings, lists, alignment)
+- Link, image, table, blockquote, code block, horizontal rule
+- Template support with live `{{path.to.value}}` bindings
+- Insert merge-field variables at the caret
+- Per-surface `features` presets (ticket, CRM, knowledge base, notes)
+- Cloudscape-friendly CSS variables (`--wysiwyg-*`)
 - Undo / redo history
 - HTML paste sanitization
 - TypeScript types included
@@ -22,8 +26,11 @@ A feature-rich WYSIWYG editor for React with text formatting, templates, and nes
 
 ```bash
 npm install nodegeeks-react-wysiwyg-editor
-# or
-yarn add nodegeeks-react-wysiwyg-editor
+```
+
+```tsx
+import { WysiwygEditor } from "nodegeeks-react-wysiwyg-editor";
+import "nodegeeks-react-wysiwyg-editor/styles.css";
 ```
 
 ## Usage
@@ -31,127 +38,114 @@ yarn add nodegeeks-react-wysiwyg-editor
 ### Basic
 
 ```tsx
-import React, { useState } from "react";
-import { WysiwygEditor } from "nodegeeks-react-wysiwyg-editor";
-import "nodegeeks-react-wysiwyg-editor/styles.css";
+const [content, setContent] = useState("<p>Hello World!</p>");
 
-const MyEditor = () => {
-  const [content, setContent] = useState("<p>Hello World!</p>");
-
-  return (
-    <WysiwygEditor
-      content={content}
-      setContent={setContent}
-    />
-  );
-};
+<WysiwygEditor content={content} setContent={setContent} />
 ```
 
-### Templates and bindings
+### Cloudscape product surfaces
 
 ```tsx
-import React, { useState } from "react";
-import { WysiwygEditor } from "nodegeeks-react-wysiwyg-editor";
-import "nodegeeks-react-wysiwyg-editor/styles.css";
+import {
+  WysiwygEditor,
+  TICKET_EDITOR_FEATURES,
+  CRM_EDITOR_FEATURES,
+  KNOWLEDGE_BASE_EDITOR_FEATURES,
+  NOTES_EDITOR_FEATURES,
+} from "nodegeeks-react-wysiwyg-editor";
+import FormField from "@cloudscape-design/components/form-field";
 
-const MyAdvancedEditor = () => {
-  const [content, setContent] = useState("");
-
-  const templates = [
-    {
-      name: "Welcome Email",
-      content: "<h1>Welcome {{user.firstName}}!</h1><p>Glad you're here at {{company.name}}.</p>"
-    }
-  ];
-
-  const [bindings, setBindings] = useState({
-    user: { firstName: "John" },
-    company: { name: "TechCorp" }
-  });
-
-  return (
-    <WysiwygEditor
-      content={content}
-      setContent={setContent}
-      templates={templates}
-      bindings={bindings}
-    />
-  );
-};
+<FormField label="Reply">
+  <WysiwygEditor
+    content={content}
+    setContent={setContent}
+    features={TICKET_EDITOR_FEATURES}
+    placeholder="Write a reply…"
+    minHeight={180}
+    variant="borderless"
+  />
+</FormField>
 ```
 
-### Experimental DOM editor
-
-`ModernEditorComponent` uses direct DOM manipulation instead of `document.execCommand` for formatting. It is available but still evolving.
+### CRM email with merge fields
 
 ```tsx
-import { ModernEditorComponent } from "nodegeeks-react-wysiwyg-editor";
-import "nodegeeks-react-wysiwyg-editor/styles.css";
-
-<ModernEditorComponent
+<WysiwygEditor
   content={content}
   setContent={setContent}
+  features={CRM_EDITOR_FEATURES}
   templates={templates}
   bindings={bindings}
+  variables={[
+    { label: "First name", path: "contact.firstName" },
+    { label: "Company", path: "contact.company" },
+  ]}
 />
+```
+
+### Theming (Cloudscape-aligned defaults)
+
+Override CSS variables in your app:
+
+```css
+:root {
+  --wysiwyg-border-focus: #0972d3;
+  --wysiwyg-toolbar-bg: #f2f3f3;
+  --wysiwyg-font: "Amazon Ember", "Helvetica Neue", Roboto, Arial, sans-serif;
+}
 ```
 
 ## Props
 
-| Prop | Type | Required | Description |
-|------|------|----------|-------------|
-| `content` | `string` | Yes | HTML content shown in the editor |
-| `setContent` | `(content: string) => void` | Yes | Called when content changes |
-| `bindings` | `Record<string, unknown>` | No | Values for `{{path.to.value}}` tokens |
-| `templates` | `Template[]` | No | Named HTML templates |
-| `debug` | `boolean` | No | Shows selection debug panel |
+| Prop | Type | Description |
+|------|------|-------------|
+| `content` | `string` | HTML content |
+| `setContent` | `(html: string) => void` | Change handler |
+| `bindings` | `Record<string, unknown>` | Values for `{{path}}` tokens |
+| `templates` | `Template[]` | Named HTML templates |
+| `variables` | `VariableOption[]` | Insertable merge fields |
+| `features` | `EditorFeatures` | Toolbar capability flags |
+| `placeholder` | `string` | Empty-state hint |
+| `minHeight` / `maxHeight` | `number \| string` | Editor sizing |
+| `readOnly` / `disabled` | `boolean` | Lock editing |
+| `variant` | `"default" \| "borderless"` | Useful inside Cloudscape FormField |
+| `className` / `toolbarClassName` | `string` | Styling hooks |
+| `onBlur` / `onFocus` | `() => void` | Form integration |
+| `debug` | `boolean` | Selection debug panel |
 
-### Template object
+### Feature presets
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `name` | `string` | Template label |
-| `content` | `string` | Template HTML (may include `{{bindings}}`) |
+- `TICKET_EDITOR_FEATURES`
+- `CRM_EDITOR_FEATURES`
+- `KNOWLEDGE_BASE_EDITOR_FEATURES`
+- `NOTES_EDITOR_FEATURES`
+- `DEFAULT_EDITOR_FEATURES`
 
-## Keyboard shortcuts
+## Demo
 
-- Ctrl/Cmd + B — bold
-- Ctrl/Cmd + I — italic
-- Ctrl/Cmd + U — underline
-- Ctrl/Cmd + Z — undo
-- Ctrl/Cmd + Shift + Z — redo
+```bash
+npm install
+cd example && npm install && npm run dev
+```
+
+The demo includes Cloudscape tabs for ticket reply, CRM email, knowledge base, task notes, and a web-builder block. Playgrounds for e2e remain at `/wysiwyg-editor` and `/dom-editor`.
 
 ## Security
 
-Pasted and programmatic HTML is sanitized before insertion:
-
-- Disallowed tags are stripped
-- Dangerous URL schemes (`javascript:`, etc.) are blocked
-- Unsafe inline styles are rejected
-- `target="_blank"` links get `rel="noopener noreferrer"`
-
-Always treat editor output as untrusted HTML when rendering elsewhere (for example with DOMPurify on the display path).
+Pasted and programmatic HTML is sanitized before insertion. Treat editor output as untrusted when rendering elsewhere.
 
 ## Development
 
 ```bash
-npm install
 npm test
 npm run lint
 npm run build
-```
-
-Example app:
-
-```bash
-cd example
-npm install
-npm run dev
+npm run demo:dev
 ```
 
 ## Note on `execCommand`
 
-The primary `WysiwygEditor` still uses `document.execCommand` for common rich-text actions. Browser support remains broad, and migrating fully to custom DOM editing is an ongoing goal tracked by `ModernEditorComponent`.
+The primary `WysiwygEditor` still uses `document.execCommand` for common rich-text actions. `ModernEditorComponent` explores direct DOM editing and remains experimental.
 
 ## Credits
 

@@ -319,8 +319,8 @@ describe("WysiwygEditor Integration Tests", () => {
 
         it("template button is always rendered in toolbar", () => {
             renderEditor({ templates: [] });
-            // The template button always renders in ExecCmdToolbar
-            expect(screen.getByTitle("Template")).toBeInTheDocument();
+            // Template control is hidden when no templates are provided
+            expect(screen.queryByTitle("Template")).not.toBeInTheDocument();
         });
     });
 

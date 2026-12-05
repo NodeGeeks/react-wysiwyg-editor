@@ -40,3 +40,11 @@ jobs:
           test -f dist/styles.css
           node -e "const p=require('./dist/index.cjs'); if(!p.WysiwygEditor) process.exit(1)"
           node --input-type=module -e "import { WysiwygEditor } from './dist/index.esm.js'; if(!WysiwygEditor) process.exit(1)"
+
+      - name: Install demo deps
+        working-directory: example
+        run: npm ci
+
+      - name: Build Cloudscape demo
+        working-directory: example
+        run: npm run build

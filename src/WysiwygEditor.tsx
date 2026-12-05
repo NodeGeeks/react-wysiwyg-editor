@@ -3,19 +3,48 @@ import { DebugPanel } from "./components/DebugPanel";
 import { Toolbar } from "./components/ExecCmdToolbar";
 import { useFormatState } from "./hooks/useFormatState";
 import "./styles.css";
+import {
+    EditorFeatures,
+    resolveFeatures,
+    VariableOption
+} from "./types/EditorFeatures";
 import { TableStyles } from "./types/TableStyles";
 import { Template } from "./types/Template";
 import { applyBindingsToElement, processBindings } from "./utils/bindings";
 import { sanitizeHtml } from "./utils/sanitizeHtml";
 
 export type { Template };
+export type { EditorFeatures, VariableOption } from "./types/EditorFeatures";
+export {
+    DEFAULT_EDITOR_FEATURES,
+    TICKET_EDITOR_FEATURES,
+    CRM_EDITOR_FEATURES,
+    KNOWLEDGE_BASE_EDITOR_FEATURES,
+    NOTES_EDITOR_FEATURES
+} from "./types/EditorFeatures";
 
 export interface WysiwygEditorProps {
     content: string;
     setContent: (content: string) => void;
     bindings?: Record<string, unknown>;
     templates?: Template[];
+    /** Merge-field options shown in the variables menu */
+    variables?: VariableOption[];
+    /** Toggle toolbar capabilities per product surface */
+    features?: EditorFeatures;
     debug?: boolean;
+    placeholder?: string;
+    minHeight?: number | string;
+    maxHeight?: number | string;
+    readOnly?: boolean;
+    disabled?: boolean;
+    className?: string;
+    toolbarClassName?: string;
+    ariaLabel?: string;
+    /** Use inside Cloudscape FormField / bordered containers */
+    variant?: "default" | "borderless";
+    onBlur?: () => void;
+    onFocus?: () => void;
 }
 
 interface SelectionState {
@@ -60,13 +89,32 @@ const getAbsoluteOffset = (
     return absolute;
 };
 
+const toCssSize = (value?: number | string): string | undefined => {
+    if (value === undefined) return undefined;
+    return typeof value === "number" ? `${value}px` : value;
+};
+
 export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     content,
     setContent,
     bindings = {},
     templates = [],
-    debug = false
+    variables = [],
+    features,
+    debug = false,
+    placeholder,
+    minHeight,
+    maxHeight,
+    readOnly = false,
+    disabled = false,
+    className,
+    toolbarClassName,
+    ariaLabel = "Rich text editor",
+    variant = "default",
+    onBlur,
+    onFocus,
 }) => {
+    const resolvedFeatures = resolveFeatures(features);
     const [history, setHistory] = React.useState<string[]>([content]);
     const [historyIndex, setHistoryIndex] = React.useState(0);
     const [selectionState, setSelectionState] = React.useState<SelectionState | null>(null);
@@ -76,6 +124,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     const [showTablePopover, setShowTablePopover] = React.useState(false);
     const tablePopoverRef = React.useRef<HTMLDivElement>(null);
     const isInternalUpdate = React.useRef(false);
+    const editable = !readOnly && !disabled;
 
     React.useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -113,7 +162,6 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         };
     };
 
-    // Seed editor HTML on mount only
     React.useEffect(() => {
         if (editorRef.current) {
             editorRef.current.innerHTML = processBindings(sanitizeHtml(content), bindings);
@@ -129,10 +177,8 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         return () => {
             document.removeEventListener("selectionchange", handleSelectionChange);
         };
-        // Mount-only seed; later content sync is handled below.
     }, []);
 
-    // Sync when parent content changes (skip echo from our own publishes)
     React.useEffect(() => {
         if (!editorRef.current || isInternalUpdate.current) return;
         const processedContent = processBindings(sanitizeHtml(content), bindings);
@@ -141,7 +187,6 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         }
     }, [content, bindings]);
 
-    // Live-update binding values in place
     React.useEffect(() => {
         if (!editorRef.current) return;
         applyBindingsToElement(editorRef.current, bindings);
@@ -168,10 +213,12 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     };
 
     const handleChange = (event: React.FormEvent<HTMLDivElement>) => {
+        if (!editable) return;
         publishContent(event.currentTarget.innerHTML);
     };
 
     const handlePaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
+        if (!editable) return;
         event.preventDefault();
         const clipboard = event.clipboardData;
         let html = clipboard.getData("text/html");
@@ -190,14 +237,12 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     };
 
     const execCommand = (command: string, value: string | boolean | number = false) => {
-        if (!editorRef.current) return;
+        if (!editorRef.current || !editable) return;
 
         editorRef.current.focus();
 
         try {
-            // Do not manually restore selection after formatting — restoring
-            // pre-mutation character offsets causes the caret jump in #6.
-            if (["bold", "italic", "underline"].includes(command) && document.queryCommandState(command)) {
+            if (["bold", "italic", "underline", "strikeThrough"].includes(command) && document.queryCommandState(command)) {
                 document.execCommand(command, false, "");
             } else {
                 document.execCommand(command, false, value.toString());
@@ -212,9 +257,21 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         }
     };
 
+    const insertHtmlAtCaret = (html: string) => {
+        if (!editorRef.current || !editable) return;
+        editorRef.current.focus();
+        document.execCommand("insertHTML", false, sanitizeHtml(html));
+        publishContent(editorRef.current.innerHTML);
+    };
+
     const handleBold = () => execCommand("bold");
     const handleItalic = () => execCommand("italic");
     const handleUnderline = () => execCommand("underline");
+    const handleStrikethrough = () => execCommand("strikeThrough");
+
+    const handleHeading = (level: string) => {
+        execCommand("formatBlock", level === "p" ? "p" : level);
+    };
 
     const handleFontSize = (size: string) => {
         const sizeNum = parseInt(size, 10);
@@ -272,16 +329,33 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     const handleIndent = () => execCommand("indent");
     const handleOutdent = () => execCommand("outdent");
     const handleFontFamily = (font: string) => execCommand("fontName", font);
+    const handleBlockquote = () => execCommand("formatBlock", "blockquote");
+    const handleCodeBlock = () => insertHtmlAtCaret("<pre><code>code</code></pre>");
+    const handleHorizontalRule = () => execCommand("insertHorizontalRule");
+
+    const handleInsertVariable = (path: string) => {
+        const safePath = path.replace(/[<>"']/g, "");
+        const value = safePath.split(".").reduce<unknown>((acc, part) => {
+            if (acc && typeof acc === "object" && part in (acc as Record<string, unknown>)) {
+                return (acc as Record<string, unknown>)[part];
+            }
+            return undefined;
+        }, bindings);
+        const display = value !== undefined ? String(value) : `{{${safePath}}}`;
+        insertHtmlAtCaret(
+            `<span class="template-binding" data-binding="${safePath}">${display}</span>&nbsp;`
+        );
+    };
 
     const handleTemplate = (template: Template) => {
-        if (!editorRef.current) return;
+        if (!editorRef.current || !editable) return;
         const processedContent = processBindings(sanitizeHtml(template.content), bindings);
         editorRef.current.innerHTML = processedContent;
         publishContent(processedContent);
     };
 
     const handleTable = (rows: number, columns: number, styles: TableStyles) => {
-        if (!editorRef.current || !storedSelection) return;
+        if (!editorRef.current || !storedSelection || !editable) return;
 
         const selection = window.getSelection();
         if (!selection) return;
@@ -328,52 +402,81 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         publishContent(editorRef.current.innerHTML);
     };
 
+    const containerClass = [
+        "wysiwyg-container",
+        variant === "borderless" ? "wysiwyg-container--borderless" : "",
+        disabled ? "wysiwyg-container--disabled" : "",
+        className || "",
+    ].filter(Boolean).join(" ");
+
+    const isEmpty = !content || content === "" || content === "<br>" || content === "<p><br></p>";
+
     return (
-        <div className="wysiwyg-container" style={{ position: "relative" }}>
-            <Toolbar
-                onBold={handleBold}
-                onItalic={handleItalic}
-                onUnderline={handleUnderline}
-                onFontSize={handleFontSize}
-                onFontFamily={handleFontFamily}
-                onColor={handleColor}
-                onLink={handleLink}
-                onImage={handleImage}
-                onUndo={handleUndo}
-                onRedo={handleRedo}
-                onAlignLeft={handleAlignLeft}
-                onAlignCenter={handleAlignCenter}
-                onAlignRight={handleAlignRight}
-                onBulletList={handleBulletList}
-                onOrderedList={handleOrderedList}
-                onIndent={handleIndent}
-                onOutdent={handleOutdent}
-                onTable={handleTable}
-                onShowTablePopover={() => {
-                    const selection = window.getSelection();
-                    if (selection && selection.rangeCount > 0) {
-                        setStoredSelection(selection.getRangeAt(0).cloneRange());
-                    }
-                    setShowTablePopover(true);
-                }}
-                showTablePopover={showTablePopover}
-                setShowTablePopover={setShowTablePopover}
-                tablePopoverRef={tablePopoverRef}
-                templates={templates}
-                onSelectTemplate={handleTemplate}
-                formatState={formatState}
-            />
+        <div className={containerClass} style={{ position: "relative" }}>
+            {editable && (
+                <Toolbar
+                    onBold={handleBold}
+                    onItalic={handleItalic}
+                    onUnderline={handleUnderline}
+                    onStrikethrough={handleStrikethrough}
+                    onHeading={handleHeading}
+                    onFontSize={handleFontSize}
+                    onFontFamily={handleFontFamily}
+                    onColor={handleColor}
+                    onLink={handleLink}
+                    onImage={handleImage}
+                    onUndo={handleUndo}
+                    onRedo={handleRedo}
+                    onAlignLeft={handleAlignLeft}
+                    onAlignCenter={handleAlignCenter}
+                    onAlignRight={handleAlignRight}
+                    onBulletList={handleBulletList}
+                    onOrderedList={handleOrderedList}
+                    onIndent={handleIndent}
+                    onOutdent={handleOutdent}
+                    onBlockquote={handleBlockquote}
+                    onCodeBlock={handleCodeBlock}
+                    onHorizontalRule={handleHorizontalRule}
+                    onInsertVariable={handleInsertVariable}
+                    onTable={handleTable}
+                    onShowTablePopover={() => {
+                        const selection = window.getSelection();
+                        if (selection && selection.rangeCount > 0) {
+                            setStoredSelection(selection.getRangeAt(0).cloneRange());
+                        }
+                        setShowTablePopover(true);
+                    }}
+                    showTablePopover={showTablePopover}
+                    setShowTablePopover={setShowTablePopover}
+                    tablePopoverRef={tablePopoverRef}
+                    templates={templates}
+                    onSelectTemplate={handleTemplate}
+                    formatState={formatState}
+                    features={resolvedFeatures}
+                    variables={variables}
+                    className={toolbarClassName}
+                />
+            )}
             <div
                 ref={editorRef}
-                className="nodegeeks-react-wysiwyg-editor"
-                contentEditable
+                className={`nodegeeks-react-wysiwyg-editor${placeholder && isEmpty ? " is-empty" : ""}`}
+                contentEditable={editable}
                 onInput={handleChange}
                 onPaste={handlePaste}
+                onBlur={onBlur}
+                onFocus={onFocus}
                 suppressContentEditableWarning={true}
                 role="textbox"
-                aria-label="Rich text editor"
+                aria-label={ariaLabel}
                 aria-multiline="true"
+                aria-disabled={disabled || undefined}
+                aria-readonly={readOnly || undefined}
+                data-placeholder={placeholder}
                 spellCheck
+                style={{
+                    minHeight: toCssSize(minHeight),
+                    maxHeight: toCssSize(maxHeight),
+                }}
             />
             {debug ? <DebugPanel selectionState={selectionState} /> : null}
         </div>

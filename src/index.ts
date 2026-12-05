@@ -5,6 +5,15 @@ export { ModernEditorComponent } from "./ModernWysiwygEditor";
 export type { ModernEditorProps } from "./ModernWysiwygEditor";
 
 export type { Template } from "./types/Template";
+export type { EditorFeatures, VariableOption } from "./types/EditorFeatures";
+export {
+    DEFAULT_EDITOR_FEATURES,
+    TICKET_EDITOR_FEATURES,
+    CRM_EDITOR_FEATURES,
+    KNOWLEDGE_BASE_EDITOR_FEATURES,
+    NOTES_EDITOR_FEATURES,
+    resolveFeatures
+} from "./types/EditorFeatures";
 
 export { sanitizeHtml } from "./utils/sanitizeHtml";
 export { processBindings, applyBindingsToElement, resolveBinding } from "./utils/bindings";

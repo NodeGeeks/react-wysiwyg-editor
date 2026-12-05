@@ -1,6 +1,6 @@
 {
   "name": "nodegeeks-react-wysiwyg-editor",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Advanced WYSIWYG editor with data binding support for React applications",
   "main": "dist/index.cjs",
   "module": "dist/index.esm.js",
@@ -31,6 +31,8 @@
     "test:e2e:puppeteer": "jest --config e2e/puppeteer/jest.config.cjs",
     "test:all": "npm run test && npm run test:e2e:playwright && npm run test:e2e:puppeteer",
     "lint": "eslint src --ext .ts,.tsx",
+    "demo:dev": "npm --prefix example run dev",
+    "demo:build": "npm --prefix example run build",
     "prepare": "npm run build",
     "prepublishOnly": "npm run lint && npm test && npm run build"
   },

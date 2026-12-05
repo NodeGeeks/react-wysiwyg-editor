@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0
+
+### Capabilities for Cloudscape product suites
+- `features` prop to enable/disable toolbar capabilities per surface
+- Presets: `TICKET_EDITOR_FEATURES`, `CRM_EDITOR_FEATURES`, `KNOWLEDGE_BASE_EDITOR_FEATURES`, `NOTES_EDITOR_FEATURES`
+- Insert merge-field variables at caret (`variables` prop)
+- Headings, strikethrough, blockquote, code block, horizontal rule
+- Form-friendly props: `placeholder`, `minHeight`, `maxHeight`, `readOnly`, `disabled`, `variant`, `onBlur`, `onFocus`
+- Cloudscape-aligned CSS variables (`--wysiwyg-*`)
+
+### Demo
+- Cloudscape Design System multi-scenario demo in `/example`
+- GitHub Pages workflow (`.github/workflows/pages.yml`)
+
 ## 0.3.0
 
 ### Packaging
@@ -16,6 +30,6 @@
 - Fix live data-binding updates on `ModernEditorComponent` (#5)
 - Implement table insertion for the modern editor (no longer throws)
 
-### API
+### API / docs
 - Export `ModernEditorComponent`, `sanitizeHtml`, and binding helpers
 - Document production usage and remove the “under development” banner

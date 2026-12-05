@@ -1,50 +1,32 @@
-# React + TypeScript + Vite
+# Editor demo (Cloudscape)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interactive demo for `nodegeeks-react-wysiwyg-editor`, styled with [Cloudscape Design System](https://cloudscape.design/).
 
-Currently, two official plugins are available:
+## Scenarios
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- **Ticket reply** — compact support composer
+- **CRM / sales email** — templates + live merge fields
+- **Knowledge base** — headings, tables, code blocks
+- **Task / ops notes** — minimal toolbar
+- **Web builder block** — content blocks with variables
 
-## Expanding the ESLint configuration
+## Local
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
-
-- Configure the top-level `parserOptions` property like this:
-
-```js
-export default tseslint.config({
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+```bash
+# from repo root
+npm install
+cd example
+npm install
+npm run dev
 ```
 
-- Replace `tseslint.configs.recommended` to `tseslint.configs.recommendedTypeChecked` or `tseslint.configs.strictTypeChecked`
-- Optionally add `...tseslint.configs.stylisticTypeChecked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and update the config:
+Open http://localhost:5173
 
-```js
-// eslint.config.js
-import react from 'eslint-plugin-react'
+## Production build
 
-export default tseslint.config({
-  // Set the react version
-  settings: { react: { version: '18.3' } },
-  plugins: {
-    // Add the react plugin
-    react,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended rules
-    ...react.configs.recommended.rules,
-    ...react.configs['jsx-runtime'].rules,
-  },
-})
+```bash
+cd example
+VITE_BASE_PATH=/react-wysiwyg-editor/ npm run build
 ```
+
+GitHub Pages is published from this app via `.github/workflows/pages.yml`.
