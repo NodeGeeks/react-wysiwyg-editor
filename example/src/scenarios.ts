@@ -4,6 +4,7 @@ import {
   NOTES_EDITOR_FEATURES,
   TICKET_EDITOR_FEATURES,
   type EditorFeatures,
+  type MentionOption,
   type Template,
   type VariableOption,
 } from '../../src';
@@ -18,6 +19,8 @@ export interface Scenario {
   templates: Template[];
   variables: VariableOption[];
   bindings: Record<string, unknown>;
+  mentions?: MentionOption[];
+  wordLimit?: number;
   initialContent: string;
   placeholder: string;
   showBindingsEditor?: boolean;
@@ -43,6 +46,10 @@ export const scenarios: Scenario[] = [
         content:
           '<p>Thanks for the details.</p><blockquote>Could you share the exact error message and a screenshot?</blockquote><p>That will help us reproduce the issue faster.</p>',
       },
+    ],
+    mentions: [
+      { id: 'alex', label: 'Alex Rivera', kind: 'person' },
+      { id: 'tck-1842', label: 'TCK-1842', kind: 'ticket' },
     ],
     bindings: {
       customer: { name: 'Alex Rivera' },
@@ -76,6 +83,11 @@ export const scenarios: Scenario[] = [
           '<h2>Proposal for {{contact.company}}</h2><p>Thanks again for the conversation. Attached is pricing for a {{deal.amount}} annual agreement.</p><p>Happy to adjust scope with you and {{owner.name}}.</p>',
       },
     ],
+    wordLimit: 180,
+    mentions: [
+      { id: 'jordan', label: 'Jordan Lee', kind: 'person' },
+      { id: 'sam', label: 'Sam Chen', kind: 'person' },
+    ],
     bindings: {
       contact: { firstName: 'Jordan', company: 'Northwind Logistics' },
       deal: { amount: '$48,000' },
@@ -100,7 +112,7 @@ export const scenarios: Scenario[] = [
     ],
     bindings: {},
     initialContent:
-      '<h1>Incident response checklist</h1><p>Use this article during Sev-1 / Sev-2 events.</p><ul><li>Declare the incident channel</li><li>Assign an incident commander</li><li>Capture timeline notes every 15 minutes</li></ul><pre class="wysiwyg-code-block" data-language="bash"><code class="language-bash">ops incident declare --sev 1</code></pre>',
+      '<h1>Incident response checklist</h1><p>Use this article during Sev-1 / Sev-2 events.</p><div class="wysiwyg-callout" data-callout="warning"><p>Declare the incident before changing production.</p></div><h2>First 15 minutes</h2><ul class="wysiwyg-checklist"><li data-checked="false">Declare the incident channel</li><li data-checked="false">Assign an incident commander</li><li data-checked="true">Capture timeline notes every 15 minutes</li></ul><h2>CLI</h2><pre class="wysiwyg-code-block" data-language="bash"><code class="language-bash">ops incident declare --sev 1</code></pre><table><tr><th>Severity</th><th>Update</th></tr><tr><td>Sev-1</td><td>Every 15 minutes</td></tr></table>',
   },
   {
     id: 'notes',

@@ -11,11 +11,14 @@ A feature-rich WYSIWYG editor for React with text formatting, templates, nested 
 
 ## Features
 
-- Rich text editing (bold, italic, underline, strikethrough, headings, lists, alignment)
-- Link, image, table, blockquote, code block, horizontal rule
-- Code blocks with Google Docs–style language picker + Prism.js syntax highlighting (MIT)
-- Template support with live `{{path.to.value}}` bindings
-- Insert merge-field variables at the caret
+- Rich text editing (bold, italic, underline, strikethrough, headings, lists, alignment, highlight, clear formatting)
+- Checklists, callouts, link and image popovers, and table editing (rows, columns, header, merge)
+- Typing shortcuts and a `/` insert menu, plus find and replace
+- Code blocks with an inline language menu + Prism.js syntax highlighting (MIT)
+- Paste from Google Docs and Word keeps headings, lists, tables, and emphasis
+- Template support with live `{{path.to.value}}` chips
+- `@` mentions and merge-field chips
+- Heading outline and word count
 - Per-surface `features` presets (ticket, CRM, knowledge base, notes)
 - Cloudscape-friendly CSS variables (`--wysiwyg-*`)
 - Undo / redo history
@@ -105,6 +108,8 @@ Override CSS variables in your app:
 | `bindings` | `Record<string, unknown>` | Values for `{{path}}` tokens |
 | `templates` | `Template[]` | Named HTML templates |
 | `variables` | `VariableOption[]` | Insertable merge fields |
+| `mentions` | `MentionOption[]` | People, tickets, or articles offered from `@` |
+| `wordLimit` | `number` | Soft word limit shown next to the count |
 | `features` | `EditorFeatures` | Toolbar capability flags |
 | `placeholder` | `string` | Empty-state hint |
 | `minHeight` / `maxHeight` | `number \| string` | Editor sizing |

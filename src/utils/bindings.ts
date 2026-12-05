@@ -9,9 +9,21 @@ export function resolveBinding(bindings: Bindings, path: string): unknown {
     }, bindings);
 }
 
+function escapeHtml(value: string): string {
+    return value
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
+
+/** A merge field drawn as a single chip. Backspace deletes the whole chip. */
+export function bindingChipHtml(path: string, display: string): string {
+    const safePath = path.replace(/[<>"']/g, "");
+    return `<span class="template-binding wysiwyg-chip" data-binding="${safePath}" contenteditable="false">${escapeHtml(display)}</span>`;
+}
+
 /**
- * Replaces `{{path.to.value}}` tokens with binding values wrapped in
- * editable template-binding spans.
+ * Replaces `{{path.to.value}}` tokens with binding values wrapped in chips.
  */
 export function processBindings(text: string, bindings: Bindings = {}): string {
     if (!text) return "";
@@ -20,7 +32,7 @@ export function processBindings(text: string, bindings: Bindings = {}): string {
         const trimmedKey = key.trim();
         const value = resolveBinding(bindings, trimmedKey);
         const display = value !== undefined ? String(value) : match;
-        return `<span class="template-binding" data-binding="${trimmedKey}">${display}</span>`;
+        return bindingChipHtml(trimmedKey, display);
     });
 }
 

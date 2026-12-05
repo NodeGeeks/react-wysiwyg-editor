@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0
+
+- Checklists, highlight color, and clear formatting
+- Typing shortcuts (`# `, `- `, `1. `, `[] `, `` ``` ``) and a `/` insert menu
+- `@` mention chips and merge-field chips that delete as one unit
+- Find and replace
+- Paste from Google Docs and Word keeps headings, lists, tables, and emphasis
+- Table editing: rows, columns, header row, merge, and split
+- Link and image popovers, including alt text and image width
+- Callouts (note, warning, tip), a heading outline, and a word count with an optional limit
+
 ## 0.5.2
 
 - Replace the native code-language `<select>` with an inline menu so every language is visible and selectable

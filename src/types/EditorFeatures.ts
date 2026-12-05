@@ -24,6 +24,15 @@ export interface EditorFeatures {
     horizontalRule?: boolean;
     /** Insert `{{path}}` merge-field tokens at the caret */
     variables?: boolean;
+    checklist?: boolean;
+    highlight?: boolean;
+    clearFormatting?: boolean;
+    /** Markdown-style typing shortcuts and the slash menu */
+    shortcuts?: boolean;
+    findReplace?: boolean;
+    callout?: boolean;
+    outline?: boolean;
+    wordCount?: boolean;
 }
 
 export const DEFAULT_EDITOR_FEATURES: Required<EditorFeatures> = {
@@ -47,6 +56,14 @@ export const DEFAULT_EDITOR_FEATURES: Required<EditorFeatures> = {
     blockquote: true,
     horizontalRule: true,
     variables: true,
+    checklist: true,
+    highlight: true,
+    clearFormatting: true,
+    shortcuts: true,
+    findReplace: true,
+    callout: true,
+    outline: true,
+    wordCount: true,
 };
 
 /** Minimal composer suited to ticket replies / task comments */
@@ -71,6 +88,14 @@ export const TICKET_EDITOR_FEATURES: EditorFeatures = {
     blockquote: true,
     horizontalRule: false,
     variables: false,
+    checklist: true,
+    highlight: true,
+    clearFormatting: true,
+    shortcuts: true,
+    findReplace: false,
+    callout: false,
+    outline: false,
+    wordCount: false,
 };
 
 /** CRM / sales email & document templates with merge fields */
@@ -78,6 +103,8 @@ export const CRM_EDITOR_FEATURES: EditorFeatures = {
     ...DEFAULT_EDITOR_FEATURES,
     variables: true,
     templates: true,
+    outline: false,
+    callout: false,
 };
 
 /** Knowledge-base / documentation articles */
@@ -112,6 +139,14 @@ export const NOTES_EDITOR_FEATURES: EditorFeatures = {
     blockquote: false,
     horizontalRule: false,
     variables: false,
+    checklist: true,
+    highlight: false,
+    clearFormatting: true,
+    shortcuts: true,
+    findReplace: false,
+    callout: false,
+    outline: false,
+    wordCount: false,
 };
 
 export function resolveFeatures(features?: EditorFeatures): Required<EditorFeatures> {
@@ -125,4 +160,11 @@ export interface VariableOption {
     label: string;
     path: string;
     description?: string;
+}
+
+/** Person, ticket, or article that can be inserted as an @mention chip */
+export interface MentionOption {
+    id: string;
+    label: string;
+    kind?: "person" | "ticket" | "article";
 }

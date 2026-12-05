@@ -49,7 +49,7 @@ describe("WysiwygEditor", () => {
         );
     
         const editor = screen.getByRole("textbox");
-        expect(editor.innerHTML).toBe("Hello <span class=\"template-binding\" data-binding=\"name\">World</span>!");
+        expect(editor.innerHTML).toBe("Hello <span class=\"template-binding wysiwyg-chip\" data-binding=\"name\" contenteditable=\"false\">World</span>!");
     });
 
     it("processes nested bindings correctly", () => {
@@ -65,7 +65,7 @@ describe("WysiwygEditor", () => {
         );
     
         const editor = screen.getByRole("textbox");
-        expect(editor.innerHTML).toBe("Hello <span class=\"template-binding\" data-binding=\"contact.name\">World</span>!");
+        expect(editor.innerHTML).toBe("Hello <span class=\"template-binding wysiwyg-chip\" data-binding=\"contact.name\" contenteditable=\"false\">World</span>!");
     });
 
     it("updates binding correctly", () => {
@@ -89,14 +89,14 @@ describe("WysiwygEditor", () => {
         render(<TestComponent />);
     
         const editor = screen.getByRole("textbox");
-        expect(editor.innerHTML).toBe("Hello <span class=\"template-binding\" data-binding=\"name\">World</span>!");
+        expect(editor.innerHTML).toBe("Hello <span class=\"template-binding wysiwyg-chip\" data-binding=\"name\" contenteditable=\"false\">World</span>!");
     
         // Update bindings through state
         act(() => {
             setBindingsRef!({ name: "NodeGeeks" });
         });
     
-        expect(editor.innerHTML).toBe("Hello <span class=\"template-binding\" data-binding=\"name\">NodeGeeks</span>!");
+        expect(editor.innerHTML).toBe("Hello <span class=\"template-binding wysiwyg-chip\" data-binding=\"name\" contenteditable=\"false\">NodeGeeks</span>!");
     });
 
     it("handles templates correctly", () => {

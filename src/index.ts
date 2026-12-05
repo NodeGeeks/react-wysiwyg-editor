@@ -5,7 +5,7 @@ export { ModernEditorComponent } from "./ModernWysiwygEditor";
 export type { ModernEditorProps } from "./ModernWysiwygEditor";
 
 export type { Template } from "./types/Template";
-export type { EditorFeatures, VariableOption } from "./types/EditorFeatures";
+export type { EditorFeatures, MentionOption, VariableOption } from "./types/EditorFeatures";
 export {
     DEFAULT_EDITOR_FEATURES,
     TICKET_EDITOR_FEATURES,

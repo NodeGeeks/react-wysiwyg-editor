@@ -154,38 +154,47 @@ describe("WysiwygEditor Integration Tests", () => {
     // ─── Link Insertion ───────────────────────────────────────────────
 
     describe("Link Insertion", () => {
-        it("prompts for URL and creates link when link button is clicked", () => {
-            (window.prompt as jest.Mock).mockReturnValue("https://example.com");
+        it("opens a link popover and inserts the URL", () => {
             renderEditor({ content: "Test" });
             fireEvent.click(screen.getByTitle("Add Link"));
-            expect(window.prompt).toHaveBeenCalledWith("Enter URL:");
-            expect(document.execCommand).toHaveBeenCalledWith("createLink", false, "https://example.com");
+            fireEvent.change(screen.getByLabelText("Link URL"), { target: { value: "https://example.com" } });
+            fireEvent.click(screen.getByText("Apply"));
+            expect(document.execCommand).toHaveBeenCalledWith(
+                "insertHTML",
+                false,
+                expect.stringContaining("https://example.com")
+            );
         });
 
-        it("does not create link when prompt is cancelled", () => {
-            (window.prompt as jest.Mock).mockReturnValue(null);
+        it("does not create link when the popover is closed", () => {
             renderEditor({ content: "Test" });
             fireEvent.click(screen.getByTitle("Add Link"));
-            expect(document.execCommand).not.toHaveBeenCalledWith("createLink", expect.anything(), expect.anything());
+            fireEvent.click(screen.getByLabelText("Close link"));
+            expect(document.execCommand).not.toHaveBeenCalledWith("insertHTML", false, expect.stringContaining("<a"));
         });
     });
 
     // ─── Image Insertion ──────────────────────────────────────────────
 
     describe("Image Insertion", () => {
-        it("prompts for URL and inserts image when image button is clicked", () => {
-            (window.prompt as jest.Mock).mockReturnValue("https://example.com/img.png");
+        it("opens an image popover and inserts the image", () => {
             renderEditor({ content: "Test" });
             fireEvent.click(screen.getByTitle("Add Image"));
-            expect(window.prompt).toHaveBeenCalledWith("Enter image URL:");
-            expect(document.execCommand).toHaveBeenCalledWith("insertImage", false, "https://example.com/img.png");
+            fireEvent.change(screen.getByLabelText("Image URL"), { target: { value: "https://example.com/img.png" } });
+            fireEvent.change(screen.getByLabelText("Alt text"), { target: { value: "Diagram" } });
+            fireEvent.click(screen.getByText("Apply"));
+            expect(document.execCommand).toHaveBeenCalledWith(
+                "insertHTML",
+                false,
+                expect.stringContaining("https://example.com/img.png")
+            );
         });
 
-        it("does not insert image when prompt is cancelled", () => {
-            (window.prompt as jest.Mock).mockReturnValue(null);
+        it("does not insert image when the popover is closed", () => {
             renderEditor({ content: "Test" });
             fireEvent.click(screen.getByTitle("Add Image"));
-            expect(document.execCommand).not.toHaveBeenCalledWith("insertImage", expect.anything(), expect.anything());
+            fireEvent.click(screen.getByLabelText("Close image"));
+            expect(document.execCommand).not.toHaveBeenCalledWith("insertHTML", false, expect.stringContaining("<img"));
         });
     });
 
@@ -313,7 +322,7 @@ describe("WysiwygEditor Integration Tests", () => {
             fireEvent.change(screen.getByRole("listbox"), { target: { value: "Newsletter" } });
 
             expect(setContent).toHaveBeenCalledWith(
-                "<h2><span class=\"template-binding\" data-binding=\"title\">News</span></h2><p><span class=\"template-binding\" data-binding=\"body\">Content here</span></p>"
+                "<h2><span class=\"template-binding wysiwyg-chip\" data-binding=\"title\" contenteditable=\"false\">News</span></h2><p><span class=\"template-binding wysiwyg-chip\" data-binding=\"body\" contenteditable=\"false\">Content here</span></p>"
             );
         });
 
