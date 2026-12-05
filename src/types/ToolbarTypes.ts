@@ -1,9 +1,8 @@
-import { Template } from "../ModernWysiwygEditor";
+import { TableStyles } from "./TableStyles";
+import { Template } from "./Template";
 
-export interface TableStyles {
-    borderColor: string;
-    cellPadding: string;
-}
+export type { TableStyles };
+
 export interface ToolbarProps {
     onFormat: (format: string, attributes?: Record<string, string>) => void;
     onTable: (rows: number, cols: number, styles: TableStyles) => void;

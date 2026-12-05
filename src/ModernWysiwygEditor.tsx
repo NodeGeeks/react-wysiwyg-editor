@@ -1,6 +1,15 @@
 import React from "react";
 import { DebugPanel } from "./components/DebugPanel";
 import { Toolbar } from "./components/Toolbar";
+import { TableStyles } from "./types/TableStyles";
+import {
+    applyBindingsToElement,
+    Bindings,
+    processBindings
+} from "./utils/bindings";
+import { sanitizeHtml } from "./utils/sanitizeHtml";
+import { Template } from "./types/Template";
+import "./styles.css";
 
 interface EditorState {
     selection: {
@@ -12,13 +21,8 @@ interface EditorState {
     historyIndex: number;
 }
 
-interface Template {
-    name: string;
-    content: string;
-}
-
 interface EditorConfig {
-    bindings?: Record<string, any>;
+    bindings?: Bindings;
     templates?: Template[];
     setContent?: (content: string) => void;
     debug?: boolean;
@@ -37,24 +41,82 @@ class RichEditor {
     private state: EditorState;
     /** Callback function to handle content changes */
     private setContent?: (content: string) => void;
+    /** Live template variable bindings */
+    private bindings: Bindings;
 
     constructor(container: HTMLElement, initialContent = "", config?: EditorConfig) {
         this.container = container;
         this.setContent = config?.setContent;
+        this.bindings = config?.bindings || {};
         this.editorElement = document.createElement("div");
-        this.editorElement.className = "modern-editor";
+        this.editorElement.className = "modern-editor nodegeeks-react-wysiwyg-editor";
         this.editorElement.setAttribute("contenteditable", "true");
         this.editorElement.setAttribute("role", "textbox");
         this.editorElement.setAttribute("aria-multiline", "true");
+        this.editorElement.setAttribute("aria-label", "Rich text editor");
 
+        const seeded = processBindings(sanitizeHtml(initialContent), this.bindings);
         this.state = {
             selection: { start: 0, end: 0 },
-            content: initialContent,
-            history: [initialContent],
+            content: seeded,
+            history: [seeded],
             historyIndex: 0
         };
 
         this.setupEditor();
+    }
+
+    public setBindings(bindings: Bindings): void {
+        this.bindings = bindings || {};
+        applyBindingsToElement(this.editorElement, this.bindings);
+        this.updateContent(this.editorElement.innerHTML);
+    }
+
+    public applyTemplate(template: Template): void {
+        const processed = processBindings(sanitizeHtml(template.content), this.bindings);
+        this.editorElement.innerHTML = processed;
+        this.normalizeContent();
+        this.updateContent(this.editorElement.innerHTML);
+    }
+
+    public insertTable(rows: number, columns: number, styles: TableStyles): void {
+        const borderColor = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(styles.borderColor)
+            ? styles.borderColor
+            : "#000000";
+        const cellPadding = /^[\d.]+(?:px|em|rem|%)?$/.test(styles.cellPadding)
+            ? styles.cellPadding
+            : "8px";
+
+        let tableHTML = `<table style="border-color: ${borderColor}; border-collapse: collapse;">`;
+        for (let i = 0; i < rows; i++) {
+            tableHTML += "<tr>";
+            for (let j = 0; j < columns; j++) {
+                tableHTML += `<td style="border: 1px solid ${borderColor}; padding: ${cellPadding};">&nbsp;</td>`;
+            }
+            tableHTML += "</tr>";
+        }
+        tableHTML += "</table>";
+
+        const selection = window.getSelection();
+        const range = selection && selection.rangeCount > 0
+            ? selection.getRangeAt(0)
+            : null;
+
+        const temp = document.createElement("div");
+        temp.innerHTML = sanitizeHtml(tableHTML);
+        const fragment = document.createDocumentFragment();
+        while (temp.firstChild) {
+            fragment.appendChild(temp.firstChild);
+        }
+
+        if (range && this.editorElement.contains(range.commonAncestorContainer)) {
+            range.deleteContents();
+            range.insertNode(fragment);
+        } else {
+            this.editorElement.appendChild(fragment);
+        }
+
+        this.updateContent(this.editorElement.innerHTML);
     }
 
     /**
@@ -248,7 +310,6 @@ class RichEditor {
      */
     private handlePaste(event: ClipboardEvent): void {
         event.preventDefault();
-        console.log("Paste event triggered", event.clipboardData);
         const clipboardData = event.clipboardData;
         if (!clipboardData) return;
 
@@ -275,7 +336,7 @@ class RichEditor {
         if (content) {
             // Create temporary container and insert sanitized content
             const tempDiv = document.createElement("div");
-            tempDiv.innerHTML = this.sanitizeHtml(content);
+            tempDiv.innerHTML = sanitizeHtml(content);
 
             // Create document fragment for efficient insertion
             const fragment = document.createDocumentFragment();
@@ -372,107 +433,22 @@ class RichEditor {
         this.state.historyIndex = 0;
     }
 
-    private readonly allowedTags = [
-        // Block Elements
-        "p", "div", "h1", "h2", "h3", "h4", "h5", "h6",
-        "blockquote", "pre", "ul", "ol", "li",
-        // Inline Elements
-        "strong", "b", "em", "i", "u", "strike", "s",
-        "sub", "sup", "code", "mark", "span",
-        // Special Elements
-        "img", "br", "hr", "a", "table", "thead", "tbody",
-        "tr", "td", "th"
-    ];
-
-    private readonly allowedAttributes: { [key: string]: string[] } = {
-        "a": ["href", "title", "target"],
-        "img": ["src", "alt", "title", "width", "height"],
-        "*": ["style", "class"] // Allowed on all elements
-    };
-
-    /**
-     * Sanitizes HTML content by removing disallowed tags and attributes
-     * @private
-     * @param html - The HTML content to sanitize
-     * @returns The sanitized HTML string
-     */
-    private sanitizeHtml(html: string): string {
-        if (typeof window === "undefined") return html;
-        
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, "text/html");
-        
-        const sanitize = (node: Node): Node | null => {
-            if (node.nodeType === Node.ELEMENT_NODE) {
-                const element = node as HTMLElement;
-                const tagName = element.tagName.toLowerCase();
-                
-                // Check if tag is allowed
-                if (!this.allowedTags.includes(tagName)) {
-                    // Return text content only for disallowed tags
-                    return document.createTextNode(element.textContent || "");
-                }
-                
-                // Create new element of the same type
-                const newElement = document.createElement(tagName);
-                
-                // Copy allowed attributes
-                const allowedForTag = [
-                    ...(this.allowedAttributes[tagName] || []),
-                    ...(this.allowedAttributes["*"] || [])
-                ];
-                
-                Array.from(element.attributes).forEach(attr => {
-                    if (allowedForTag.includes(attr.name)) {
-                        newElement.setAttribute(attr.name, attr.value);
-                    }
-                });
-                
-                // Recursively sanitize children
-                Array.from(element.childNodes).forEach(child => {
-                    const sanitizedChild = sanitize(child);
-                    if (sanitizedChild) {
-                        newElement.appendChild(sanitizedChild);
-                    }
-                });
-                
-                return newElement;
-            } else if (node.nodeType === Node.TEXT_NODE) {
-                return node.cloneNode(true);
-            }
-            
-            return null;
-        };
-        
-        const sanitizedFragment = document.createDocumentFragment();
-        Array.from(doc.body.childNodes).forEach(node => {
-            const sanitizedNode = sanitize(node);
-            if (sanitizedNode) {
-                sanitizedFragment.appendChild(sanitizedNode);
-            }
-        });
-        
-        const resultContainer = document.createElement("div");
-        resultContainer.appendChild(sanitizedFragment);
-        return resultContainer.innerHTML;
-    }
 }
 
-// React component wrapper
-interface EditorProps {
+export interface ModernEditorProps {
     content: string;
     setContent: (content: string) => void;
-    bindings?: Record<string, any>;
+    bindings?: Bindings;
     templates?: Template[];
     debug?: boolean;
 }
 
-export const ModernEditorComponent: React.FC<EditorProps> = ({
+export const ModernEditorComponent: React.FC<ModernEditorProps> = ({
     content,
     setContent,
-    bindings,
-    templates,
-    debug
+    bindings = {},
+    templates = [],
+    debug = false
 }) => {
     const editorRef = React.useRef<HTMLDivElement>(null);
     const editorInstanceRef = React.useRef<RichEditor | null>(null);
@@ -485,28 +461,29 @@ export const ModernEditorComponent: React.FC<EditorProps> = ({
                 setContent
             });
         }
+        // Mount once; later updates go through dedicated effects.
     }, []);
 
-    function onTemplate (template: Template) {
-        if (editorInstanceRef.current?.editorElement) {
-            editorInstanceRef.current.editorElement.innerHTML = template.content;
-            editorInstanceRef.current.normalizeContent();
-            setContent(template.content);
-        }
-    }
+    React.useEffect(() => {
+        editorInstanceRef.current?.setBindings(bindings);
+    }, [bindings]);
+
     return (
-        <div className="modern-editor-container">
+        <div className="modern-editor-container wysiwyg-container">
             <Toolbar
                 onFormat={(format) => editorInstanceRef.current?.toggleFormat(format)}
-                templates={templates || []}
-                onTable={function (): void {
-                    throw new Error("Function not implemented.");
-                } } onTemplate={onTemplate}            />
+                templates={templates}
+                onTable={(rows, cols, styles) => {
+                    editorInstanceRef.current?.insertTable(rows, cols, styles);
+                }}
+                onTemplate={(template) => {
+                    editorInstanceRef.current?.applyTemplate(template);
+                }}
+            />
             <div ref={editorRef} />
-            {debug && <DebugPanel selectionState={null} />}
+            {debug ? <DebugPanel selectionState={null} /> : null}
         </div>
     );
 };
 
-export { type Template };
 

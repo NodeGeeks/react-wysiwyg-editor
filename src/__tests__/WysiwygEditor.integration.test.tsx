@@ -312,13 +312,15 @@ describe("WysiwygEditor Integration Tests", () => {
             fireEvent.click(screen.getByTitle("Template"));
             fireEvent.change(screen.getByRole("listbox"), { target: { value: "Newsletter" } });
 
-            expect(setContent).toHaveBeenCalledWith("<h2>{{title}}</h2><p>{{body}}</p>");
+            expect(setContent).toHaveBeenCalledWith(
+                "<h2><span class=\"template-binding\" data-binding=\"title\">News</span></h2><p><span class=\"template-binding\" data-binding=\"body\">Content here</span></p>"
+            );
         });
 
         it("template button is always rendered in toolbar", () => {
             renderEditor({ templates: [] });
-            // The template button always renders in ExecCmdToolbar
-            expect(screen.getByTitle("Template")).toBeInTheDocument();
+            // Template control is hidden when no templates are provided
+            expect(screen.queryByTitle("Template")).not.toBeInTheDocument();
         });
     });
 
@@ -360,7 +362,7 @@ describe("WysiwygEditor Integration Tests", () => {
                 return (
                     <WysiwygEditor
                         content="Hello {{name}}!"
-                        setContent={() => {}}
+                        setContent={() => undefined}
                         bindings={bindings}
                     />
                 );

@@ -1,13 +1,24 @@
-#root {
-  max-width: 100%;
-  margin: 0 auto;
-  padding: 2rem;
+.demo-preview {
+  border: 1px solid #7d8998;
+  border-radius: 8px;
+  padding: 16px;
+  min-height: 120px;
+  background: #fff;
 }
 
-.card {
-  padding: 2em;
+.demo-preview .template-binding {
+  background: #f2f8fd;
+  border: 1px solid #0972d3;
+  border-radius: 4px;
+  padding: 0 4px;
+  color: #0972d3;
 }
 
-.read-the-docs {
-  color: #888;
+.demo-html {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
 }
