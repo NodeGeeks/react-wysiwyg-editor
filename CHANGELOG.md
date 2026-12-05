@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2
+
+- Replace the native code-language `<select>` with an inline menu so every language is visible and selectable
+- Language control is borderless with a transparent background
+
 ## 0.5.1
 
 - Always show the code-block language dropdown on every code block (not only when the caret is detected inside it)
