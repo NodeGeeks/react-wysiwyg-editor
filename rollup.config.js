@@ -5,89 +5,57 @@ import typescript from "@rollup/plugin-typescript";
 import external from "rollup-plugin-peer-deps-external";
 import postcss from "rollup-plugin-postcss";
 
-const external_deps = ["react", "react-dom"];
+const external_deps = ["react", "react-dom", "react/jsx-runtime"];
 
-// CommonJS build configuration
+const sharedPlugins = (extractCss) => [
+    external(),
+    postcss({
+        modules: false,
+        extract: extractCss ? "styles.css" : false,
+        inject: false,
+        minimize: true
+    }),
+    resolve({
+        extensions: [".js", ".jsx", ".ts", ".tsx"],
+        mainFields: ["module", "jsnext:main", "main"],
+        browser: true,
+        preferBuiltins: false
+    }),
+    commonjs({
+        transformMixedEsModules: true,
+        include: [/node_modules/],
+        requireReturnsDefault: "auto"
+    }),
+    typescript({
+        tsconfig: "./tsconfig.json",
+        exclude: ["example/**/*", "src/**/__tests__/**", "src/**/*.test.ts", "src/**/*.test.tsx"],
+        declaration: false
+    })
+];
+
 const cjs_config = {
-  input: "src/index.ts",
-  output: {
-    file: "dist/index.js",
-    format: "cjs",
-    sourcemap: true,
-    exports: "named",
-    globals: {
-      react: "React",
-      "react-dom": "ReactDOM"
-    }
-  },
-  external: external_deps,
-  plugins: [
-    external(),
-    postcss({
-      modules: true,
-      extract: "styles.module.css"
-    }),
-    resolve({
-      extensions: [".js", ".jsx", ".ts", ".tsx"]
-    }),
-    commonjs({
-      transformMixedEsModules: true,
-      include: [/node_modules/, /src/],
-      requireReturnsDefault: "auto"
-    }),
-    typescript({
-      tsconfig: "./tsconfig.json",
-      exclude: ["example/**/*"]
-    })
-  ]
+    input: "src/index.ts",
+    output: {
+        file: "dist/index.cjs",
+        format: "cjs",
+        sourcemap: true,
+        exports: "named",
+        interop: "compat"
+    },
+    external: external_deps,
+    plugins: sharedPlugins(true)
 };
 
-// ES Module build configuration
 const esm_config = {
-  input: "src/index.ts",
-  output: {
-    file: "dist/index.esm.js",
-    format: "esm",
-    sourcemap: true,
-    exports: "named"
-  },
-  external: external_deps,
-  plugins: [
-    external(),
-    postcss({
-      modules: true,
-      extract: false
-    }),
-    resolve({
-      extensions: [".js", ".jsx", ".ts", ".tsx"],
-      mainFields: ["module", "jsnext:main", "main"],
-      browser: true,
-      preferBuiltins: false
-    }),
-    commonjs({
-      transformMixedEsModules: true,
-      include: [/node_modules/],
-      requireReturnsDefault: "namespace",
-      esmExternals: true
-    }),
-    typescript({
-      tsconfig: "./tsconfig.json",
-      exclude: ["example/**/*"]
-    })
-  ]
+    input: "src/index.ts",
+    output: {
+        file: "dist/index.esm.js",
+        format: "esm",
+        sourcemap: true,
+        exports: "named"
+    },
+    external: external_deps,
+    plugins: sharedPlugins(false)
 };
-
-// Update ESM typescript config to ensure pure ES modules
-esm_config.plugins = esm_config.plugins.map(plugin => {
-  if (plugin?.name === "typescript") {
-    return typescript({
-      tsconfig: "./tsconfig.json",
-      exclude: ["example/**/*"],
-      module: "esnext",
-      target: "es2015"
-    });
-  }
-  return plugin;
-});
 
 export default [cjs_config, esm_config];

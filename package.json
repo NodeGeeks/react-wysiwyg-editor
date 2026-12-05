@@ -1,28 +1,30 @@
 {
   "name": "nodegeeks-react-wysiwyg-editor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Advanced WYSIWYG editor with data binding support for React applications",
-  "main": "dist/index.js",
+  "main": "dist/index.cjs",
   "module": "dist/index.esm.js",
+  "types": "dist/index.d.ts",
   "type": "module",
   "exports": {
     ".": {
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.esm.js",
-      "require": "./dist/index.js"
+      "require": "./dist/index.cjs"
     },
-    "./styles.css": "./dist/styles.module.css"
+    "./styles.css": "./dist/styles.css"
   },
-  "types": "dist/index.d.ts",
-  "style": "dist/styles.module.css",
+  "style": "dist/styles.css",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "files": [
     "dist",
-    "dist/index.js",
-    "dist/index.esm.js",
-    "dist/index.d.ts",
-    "dist/styles.module.css"
+    "LICENSE",
+    "README.md"
   ],
   "scripts": {
-    "build": "rollup -c",
+    "build": "rollup -c && tsc -p tsconfig.build.json",
     "test": "cross-env NODE_OPTIONS=--require=./.babelrc.json jest --config jest.config.cjs",
     "test:integration": "cross-env NODE_OPTIONS=--require=./.babelrc.json jest --config jest.config.cjs --testPathPattern='__tests__/(.*\\.integration|hooks|components)'",
     "test:e2e:playwright": "npx playwright test",
@@ -30,7 +32,7 @@
     "test:all": "npm run test && npm run test:e2e:playwright && npm run test:e2e:puppeteer",
     "lint": "eslint src --ext .ts,.tsx",
     "prepare": "npm run build",
-    "prepublishOnly": "npm run lint && npm test"
+    "prepublishOnly": "npm run lint && npm test && npm run build"
   },
   "keywords": [
     "react",
@@ -38,16 +40,28 @@
     "editor",
     "rich-text",
     "data-binding",
-    "templates"
+    "templates",
+    "contenteditable"
   ],
-  "author": "",
+  "author": "NodeGeeks",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NodeGeeks/react-wysiwyg-editor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/NodeGeeks/react-wysiwyg-editor/issues"
+  },
+  "homepage": "https://github.com/NodeGeeks/react-wysiwyg-editor#readme",
+  "engines": {
+    "node": ">=16"
+  },
   "dependencies": {
     "tslib": "^2.6.2"
   },
   "peerDependencies": {
-    "react": "^16.8.0 || ^17.0.0 || ^18.0.0",
-    "react-dom": "^16.8.0 || ^17.0.0 || ^18.0.0"
+    "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0",
+    "react-dom": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
     "@babel/preset-env": "^7.26.0",
@@ -77,6 +91,6 @@
     "rollup": "^3.0.0",
     "rollup-plugin-peer-deps-external": "^2.2.4",
     "rollup-plugin-postcss": "^4.0.2",
-    "typescript": "^4.2.4"
+    "typescript": "^5.9.3"
   }
 }

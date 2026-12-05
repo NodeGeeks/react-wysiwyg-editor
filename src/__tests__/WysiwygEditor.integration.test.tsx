@@ -312,7 +312,9 @@ describe("WysiwygEditor Integration Tests", () => {
             fireEvent.click(screen.getByTitle("Template"));
             fireEvent.change(screen.getByRole("listbox"), { target: { value: "Newsletter" } });
 
-            expect(setContent).toHaveBeenCalledWith("<h2>{{title}}</h2><p>{{body}}</p>");
+            expect(setContent).toHaveBeenCalledWith(
+                "<h2><span class=\"template-binding\" data-binding=\"title\">News</span></h2><p><span class=\"template-binding\" data-binding=\"body\">Content here</span></p>"
+            );
         });
 
         it("template button is always rendered in toolbar", () => {
@@ -360,7 +362,7 @@ describe("WysiwygEditor Integration Tests", () => {
                 return (
                     <WysiwygEditor
                         content="Hello {{name}}!"
-                        setContent={() => {}}
+                        setContent={() => undefined}
                         bindings={bindings}
                     />
                 );

@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { FormatState } from "../hooks/useFormatState";
 import "../styles/ExecCmdToolbar.css";
 import { TableStyles } from "../types/TableStyles";
-import { Template } from "../WysiwygEditor";
+import { Template } from "../types/Template";
 import { TablePopover } from "./TablePopover";
 
 interface ToolbarProps {

@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit & integration tests
+        run: npm test -- --ci --coverage=false
+
+      - name: Build package
+        run: npm run build
+
+      - name: Verify publishable artifacts
+        run: |
+          test -f dist/index.cjs
+          test -f dist/index.esm.js
+          test -f dist/index.d.ts
+          test -f dist/styles.css
+          node -e "const p=require('./dist/index.cjs'); if(!p.WysiwygEditor) process.exit(1)"
+          node --input-type=module -e "import { WysiwygEditor } from './dist/index.esm.js'; if(!WysiwygEditor) process.exit(1)"
