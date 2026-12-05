@@ -74,6 +74,8 @@ function ScenarioPanel({ scenario }: { scenario: Scenario }) {
             bindings={bindings}
             templates={scenario.templates}
             variables={scenario.variables}
+            mentions={scenario.mentions}
+            wordLimit={scenario.wordLimit}
             features={scenario.features}
             placeholder={scenario.placeholder}
             minHeight={240}

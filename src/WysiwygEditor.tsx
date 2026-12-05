@@ -1,17 +1,52 @@
 import React from "react";
+import { CalloutTypeSelect } from "./components/CalloutTypeSelect";
 import { CodeBlockLanguageSelect } from "./components/CodeBlockLanguageSelect";
 import { DebugPanel } from "./components/DebugPanel";
 import { Toolbar } from "./components/ExecCmdToolbar";
+import { FindReplaceBar } from "./components/FindReplaceBar";
+import { ImagePopover } from "./components/ImagePopover";
+import { LinkPopover } from "./components/LinkPopover";
+import { OutlinePanel } from "./components/OutlinePanel";
+import { SlashMenu } from "./components/SlashMenu";
+import { TableEditBar } from "./components/TableEditBar";
 import { useFormatState } from "./hooks/useFormatState";
 import "./styles.css";
 import {
     EditorFeatures,
+    MentionOption,
     resolveFeatures,
     VariableOption
 } from "./types/EditorFeatures";
 import { TableStyles } from "./types/TableStyles";
 import { Template } from "./types/Template";
-import { applyBindingsToElement, processBindings } from "./utils/bindings";
+import {
+    applyShortcut,
+    CALLOUT_CLASS,
+    CalloutType,
+    calloutHtml,
+    checklistHtml,
+    checklistItemFromClick,
+    chipBeforeCaret,
+    editTable,
+    filterSlashItems,
+    findTableCell,
+    insertCodeFence,
+    isCodeFencePrefix,
+    matchTypingShortcut,
+    mentionChipHtml,
+    mentionQuery,
+    normalizeChecklist,
+    removeChipBeforeCaret,
+    slashItems,
+    slashQuery,
+    TableAction,
+    toggleChecklistItem,
+} from "./utils/blocks";
+import { bindingChipHtml, applyBindingsToElement, processBindings } from "./utils/bindings";
+import { collectOutline, countDocument, DocumentStats, focusOutlineItem, OutlineItem } from "./utils/documentStats";
+import { deleteMarkerBeforeCaret, getTextBeforeCaret, positionInContainer } from "./utils/editorDom";
+import { findTextMatches, replaceAllMatches, replaceMatch, selectMatch, TextMatch } from "./utils/findReplace";
+import { normalizePastedHtml } from "./utils/pasteHtml";
 import {
     applyCodeBlockLanguage,
     CODE_BLOCK_CLASS,
@@ -25,7 +60,7 @@ import {
 import { sanitizeHtml } from "./utils/sanitizeHtml";
 
 export type { Template };
-export type { EditorFeatures, VariableOption } from "./types/EditorFeatures";
+export type { EditorFeatures, MentionOption, VariableOption } from "./types/EditorFeatures";
 export type { CodeLanguage } from "./utils/codeLanguages";
 export {
     DEFAULT_EDITOR_FEATURES,
@@ -43,6 +78,10 @@ export interface WysiwygEditorProps {
     templates?: Template[];
     /** Merge-field options shown in the variables menu */
     variables?: VariableOption[];
+    /** People, tickets, and articles offered from an @ mention */
+    mentions?: MentionOption[];
+    /** Soft word limit. The count turns red after this many words. */
+    wordLimit?: number;
     /** Toggle toolbar capabilities per product surface */
     features?: EditorFeatures;
     debug?: boolean;
@@ -113,6 +152,8 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     bindings = {},
     templates = [],
     variables = [],
+    mentions = [],
+    wordLimit,
     features,
     debug = false,
     placeholder,
@@ -141,7 +182,33 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         top: number;
         left: number;
     }>>([]);
+    const [callouts, setCallouts] = React.useState<Array<{
+        id: string;
+        type: string;
+        top: number;
+        left: number;
+    }>>([]);
+    const [slash, setSlash] = React.useState<{ top: number; left: number; query: string; active: number } | null>(null);
+    const [mention, setMention] = React.useState<{ top: number; left: number; query: string; active: number } | null>(null);
+    const [linkUi, setLinkUi] = React.useState<{ mode: "edit" | "create"; href: string; top: number; left: number } | null>(null);
+    const [imageUi, setImageUi] = React.useState<{ mode: "edit" | "create"; src: string; alt: string; width: string; top: number; left: number } | null>(null);
+    const [tableUi, setTableUi] = React.useState<{ top: number; left: number } | null>(null);
+    const [outline, setOutline] = React.useState<OutlineItem[]>([]);
+    const [stats, setStats] = React.useState<DocumentStats>({ words: 0, characters: 0 });
+    const [findOpen, setFindOpen] = React.useState(false);
+    const [findQuery, setFindQuery] = React.useState("");
+    const [findReplacement, setFindReplacement] = React.useState("");
+    const [findIndex, setFindIndex] = React.useState(0);
+    const [findCount, setFindCount] = React.useState(0);
     const tablePopoverRef = React.useRef<HTMLDivElement>(null);
+    const linkTargetRef = React.useRef<HTMLAnchorElement | null>(null);
+    const imageTargetRef = React.useRef<HTMLImageElement | null>(null);
+    const tableCellRef = React.useRef<HTMLTableCellElement | null>(null);
+    const savedRangeRef = React.useRef<Range | null>(null);
+    const findMatchesRef = React.useRef<TextMatch[]>([]);
+    const slashItemsRef = React.useRef<ReturnType<typeof filterSlashItems>>([]);
+    const mentionItemsRef = React.useRef<MentionOption[]>([]);
+    const syncRef = React.useRef<() => void>(() => undefined);
     const containerRef = React.useRef<HTMLDivElement>(null);
     const isInternalUpdate = React.useRef(false);
     const highlightTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -235,17 +302,18 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
                 const next = getCaretPosition();
                 if (next) setSelectionState(next);
             }
-            syncCodeBlockPickers();
+            syncRef.current();
         };
         document.addEventListener("selectionchange", handleSelectionChange);
         const editor = editorRef.current;
-        editor?.addEventListener("scroll", syncCodeBlockPickers);
-        window.addEventListener("resize", syncCodeBlockPickers);
-        requestAnimationFrame(syncCodeBlockPickers);
+        const sync = () => syncRef.current();
+        editor?.addEventListener("scroll", sync);
+        window.addEventListener("resize", sync);
+        requestAnimationFrame(sync);
         return () => {
             document.removeEventListener("selectionchange", handleSelectionChange);
-            editor?.removeEventListener("scroll", syncCodeBlockPickers);
-            window.removeEventListener("resize", syncCodeBlockPickers);
+            editor?.removeEventListener("scroll", sync);
+            window.removeEventListener("resize", sync);
         };
     }, []);
 
@@ -286,6 +354,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
 
     const handleChange = (event: React.FormEvent<HTMLDivElement>) => {
         if (!editable) return;
+        normalizeChecklist(event.currentTarget);
         publishContent(event.currentTarget.innerHTML);
 
         const selection = window.getSelection();
@@ -294,8 +363,10 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             if (highlightTimer.current) clearTimeout(highlightTimer.current);
             highlightTimer.current = setTimeout(() => {
                 rehighlightActiveCodeBlock(pre);
-                syncCodeBlockPickers();
+                syncRef.current();
             }, 250);
+        } else {
+            syncRef.current();
         }
     };
 
@@ -321,6 +392,8 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
                 .split(/\r\n|\r|\n/)
                 .map((line) => (line.trim() ? `<p>${line}</p>` : "<p><br></p>"))
                 .join("");
+        } else {
+            html = normalizePastedHtml(html);
         }
 
         document.execCommand("insertHTML", false, sanitizeHtml(html));
@@ -330,25 +403,116 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         }
     };
 
+    const rememberRange = () => {
+        const selection = window.getSelection();
+        if (selection && selection.rangeCount > 0) {
+            savedRangeRef.current = selection.getRangeAt(0).cloneRange();
+        }
+    };
+
+    const restoreRange = () => {
+        const selection = window.getSelection();
+        if (!selection || !savedRangeRef.current) return;
+        selection.removeAllRanges();
+        selection.addRange(savedRangeRef.current);
+    };
+
+    const safeUrl = (url: string): string | null => {
+        const safe = sanitizeHtml(`<a href="${url.replace(/"/g, "")}">x</a>`);
+        return safe.match(/href="([^"]*)"/)?.[1] || null;
+    };
+
     const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-        if (!editable) return;
+        if (!editable || !editorRef.current) return;
         const selection = window.getSelection();
         const pre = selection ? findCodeBlock(selection.anchorNode, editorRef.current) : null;
-        if (!pre) return;
 
-        if (event.key === "Enter") {
-            event.preventDefault();
-            document.execCommand("insertText", false, "\n");
-            rehighlightActiveCodeBlock(pre);
-            if (editorRef.current) publishContent(editorRef.current.innerHTML);
+        if (pre) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                document.execCommand("insertText", false, "\n");
+                rehighlightActiveCodeBlock(pre);
+                publishContent(editorRef.current.innerHTML);
+            }
+            if (event.key === "Tab") {
+                event.preventDefault();
+                document.execCommand("insertText", false, "  ");
+                rehighlightActiveCodeBlock(pre);
+                publishContent(editorRef.current.innerHTML);
+            }
+            return;
         }
 
-        if (event.key === "Tab") {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f" && resolvedFeatures.findReplace) {
             event.preventDefault();
-            document.execCommand("insertText", false, "  ");
-            rehighlightActiveCodeBlock(pre);
-            if (editorRef.current) publishContent(editorRef.current.innerHTML);
+            setFindOpen(true);
+            return;
         }
+
+        if ((event.metaKey || event.ctrlKey) && event.key === "\\" && resolvedFeatures.clearFormatting) {
+            event.preventDefault();
+            execCommand("removeFormat");
+            return;
+        }
+
+        if (event.key === "Backspace" && chipBeforeCaret()) {
+            event.preventDefault();
+            removeChipBeforeCaret();
+            publishContent(editorRef.current.innerHTML);
+            return;
+        }
+
+        const menu = slash ? slashItemsRef.current : mention ? mentionItemsRef.current : null;
+        if (menu && (slash || mention)) {
+            const length = menu.length;
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                const delta = event.key === "ArrowDown" ? 1 : -1;
+                if (slash) {
+                    setSlash({ ...slash, active: (slash.active + delta + length) % Math.max(length, 1) });
+                } else if (mention) {
+                    setMention({ ...mention, active: (mention.active + delta + length) % Math.max(length, 1) });
+                }
+                return;
+            }
+            if (event.key === "Escape") {
+                event.preventDefault();
+                setSlash(null);
+                setMention(null);
+                return;
+            }
+            if (event.key === "Enter" && length > 0) {
+                event.preventDefault();
+                if (slash) runSlashCommand(slashItemsRef.current[slash.active]?.id);
+                else insertMention(mentionItemsRef.current[mention?.active || 0]);
+                return;
+            }
+        }
+
+        if (!resolvedFeatures.shortcuts || event.metaKey || event.ctrlKey || event.altKey) return;
+
+        const before = getTextBeforeCaret(editorRef.current);
+        if (!before) return;
+
+        if (event.key === "`" && isCodeFencePrefix(before.text) && resolvedFeatures.codeBlock) {
+            event.preventDefault();
+            insertCodeFence(editorRef.current);
+            publishContent(editorRef.current.innerHTML);
+            requestAnimationFrame(() => syncRef.current());
+            return;
+        }
+
+        if (event.key !== " ") return;
+        const shortcut = matchTypingShortcut(before.text);
+        if (!shortcut) return;
+        if (shortcut.action.type === "heading" && !resolvedFeatures.headings) return;
+        if ((shortcut.action.type === "bullet" || shortcut.action.type === "ordered") && !resolvedFeatures.lists) return;
+        if (shortcut.action.type === "checklist" && !resolvedFeatures.checklist) return;
+        if (shortcut.action.type === "quote" && !resolvedFeatures.blockquote) return;
+        event.preventDefault();
+        applyShortcut(shortcut.action, shortcut.marker);
+        normalizeChecklist(editorRef.current);
+        publishContent(editorRef.current.innerHTML);
     };
 
     const execCommand = (command: string, value: string | boolean | number = false) => {
@@ -395,21 +559,90 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     };
 
     const handleColor = (color: string) => execCommand("foreColor", color);
+    const handleHighlight = (color: string) => {
+        if (!editorRef.current || !editable) return;
+        editorRef.current.focus();
+        const applied = document.execCommand("hiliteColor", false, color);
+        if (!applied) document.execCommand("backColor", false, color);
+        publishContent(editorRef.current.innerHTML);
+    };
+    const handleClearFormatting = () => execCommand("removeFormat");
+
+    const placeSavedCaret = () => {
+        if (!editorRef.current) return;
+        editorRef.current.focus();
+        restoreRange();
+    };
 
     const handleLink = () => {
-        const url = prompt("Enter URL:");
-        if (!url) return;
-        const safe = sanitizeHtml(`<a href="${url}">link</a>`);
-        const match = safe.match(/href="([^"]*)"/);
-        if (match?.[1]) execCommand("createLink", match[1]);
+        if (!editorRef.current || !containerRef.current) return;
+        rememberRange();
+        const selection = window.getSelection();
+        const anchor = selection?.anchorNode || null;
+        const existing = anchor ? (anchor instanceof Element ? anchor.closest("a") : anchor.parentElement?.closest("a")) : null;
+        if (existing instanceof HTMLAnchorElement) {
+            linkTargetRef.current = existing;
+            return;
+        }
+        const rect = selection && selection.rangeCount > 0
+            ? selection.getRangeAt(0).getBoundingClientRect()
+            : editorRef.current.getBoundingClientRect();
+        const pos = positionInContainer(containerRef.current, rect);
+        linkTargetRef.current = null;
+        setLinkUi({ mode: "create", href: "https://", ...pos });
+    };
+
+    const applyLink = (href: string) => {
+        const safe = safeUrl(href);
+        if (!safe || !editorRef.current) return;
+        if (linkUi?.mode === "edit" && linkTargetRef.current) {
+            linkTargetRef.current.setAttribute("href", safe);
+        } else {
+            placeSavedCaret();
+            const selection = window.getSelection();
+            const collapsed = !selection || selection.isCollapsed;
+            if (collapsed) {
+                document.execCommand("insertHTML", false, sanitizeHtml(`<a href="${safe}">${safe}</a>`));
+            } else {
+                document.execCommand("createLink", false, safe);
+            }
+        }
+        setLinkUi(null);
+        publishContent(editorRef.current.innerHTML);
+    };
+
+    const removeLink = () => {
+        const link = linkTargetRef.current;
+        if (!link || !editorRef.current) return;
+        const text = document.createTextNode(link.textContent || "");
+        link.replaceWith(text);
+        setLinkUi(null);
+        publishContent(editorRef.current.innerHTML);
     };
 
     const handleImage = () => {
-        const url = prompt("Enter image URL:");
-        if (!url) return;
-        const safe = sanitizeHtml(`<img src="${url}" alt="" />`);
-        const match = safe.match(/src="([^"]*)"/);
-        if (match?.[1]) execCommand("insertImage", match[1]);
+        if (!editorRef.current || !containerRef.current) return;
+        rememberRange();
+        const rect = editorRef.current.getBoundingClientRect();
+        const pos = positionInContainer(containerRef.current, rect);
+        imageTargetRef.current = null;
+        setImageUi({ mode: "create", src: "", alt: "", width: "", ...pos });
+    };
+
+    const applyImage = (next: { src: string; alt: string; width: string }) => {
+        if (!editorRef.current) return;
+        if (imageUi?.mode === "edit" && imageTargetRef.current) {
+            imageTargetRef.current.alt = next.alt;
+            if (next.width) imageTargetRef.current.setAttribute("width", next.width);
+            else imageTargetRef.current.removeAttribute("width");
+        } else if (next.src) {
+            placeSavedCaret();
+            const width = next.width ? ` width="${next.width.replace(/[^\d]/g, "")}"` : "";
+            const html = sanitizeHtml(`<img src="${next.src.replace(/"/g, "")}" alt="${next.alt.replace(/"/g, "")}"${width} />`);
+            if (html.includes("<img")) document.execCommand("insertHTML", false, html);
+        }
+        setImageUi(null);
+        publishContent(editorRef.current.innerHTML);
     };
 
     const handleUndo = () => {
@@ -491,9 +724,88 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             return undefined;
         }, bindings);
         const display = value !== undefined ? String(value) : `{{${safePath}}}`;
-        insertHtmlAtCaret(
-            `<span class="template-binding" data-binding="${safePath}">${display}</span>&nbsp;`
-        );
+        insertHtmlAtCaret(`${bindingChipHtml(safePath, display)}&nbsp;`);
+    };
+
+    const handleChecklist = () => insertHtmlAtCaret(checklistHtml());
+
+    const handleCallout = (type: CalloutType = "note") => {
+        insertHtmlAtCaret(calloutHtml(type));
+        requestAnimationFrame(() => syncRef.current());
+    };
+
+    const runSlashCommand = (id?: string) => {
+        if (!id || !editorRef.current) return;
+        const query = slash?.query || "";
+        deleteMarkerBeforeCaret(`/${query}`);
+        setSlash(null);
+        if (id === "h1" || id === "h2" || id === "h3") execCommand("formatBlock", id);
+        else if (id === "bullet") execCommand("insertUnorderedList");
+        else if (id === "numbered") execCommand("insertOrderedList");
+        else if (id === "checklist") handleChecklist();
+        else if (id === "quote") execCommand("formatBlock", "blockquote");
+        else if (id === "code") handleCodeBlock();
+        else if (id === "table") {
+            insertHtmlAtCaret("<table><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></table>");
+        }
+        else if (id === "note" || id === "warning" || id === "tip") handleCallout(id);
+        else if (id === "divider") execCommand("insertHorizontalRule");
+        else if (id === "image") handleImage();
+        else if (id === "variable" && variables[0]) handleInsertVariable(variables[0].path);
+        else if (editorRef.current) publishContent(editorRef.current.innerHTML);
+    };
+
+    const insertMention = (option?: MentionOption) => {
+        if (!option || !editorRef.current) return;
+        deleteMarkerBeforeCaret(`@${mention?.query || ""}`);
+        setMention(null);
+        insertHtmlAtCaret(`${mentionChipHtml(option.id, option.label, option.kind || "person")}&nbsp;`);
+    };
+
+    const handleTableAction = (action: TableAction) => {
+        const cell = tableCellRef.current;
+        if (!cell || !editorRef.current) return;
+        editTable(cell, action);
+        publishContent(editorRef.current.innerHTML);
+        requestAnimationFrame(() => syncRef.current());
+    };
+
+    const handleCalloutType = (calloutId: string, type: CalloutType) => {
+        const node = editorRef.current?.querySelector<HTMLElement>(`[data-callout-id="${calloutId}"]`);
+        if (!node || !editorRef.current) return;
+        node.dataset.callout = type;
+        publishContent(editorRef.current.innerHTML);
+        requestAnimationFrame(() => syncRef.current());
+    };
+
+    const selectFindMatch = (matches: TextMatch[], index: number) => {
+        if (matches.length === 0) return;
+        const next = ((index % matches.length) + matches.length) % matches.length;
+        setFindIndex(next);
+        selectMatch(matches[next]);
+    };
+
+    const refreshFindMatches = (query: string, index = 0) => {
+        if (!editorRef.current) return;
+        const matches = findTextMatches(editorRef.current, query);
+        findMatchesRef.current = matches;
+        setFindCount(matches.length);
+        selectFindMatch(matches, index);
+    };
+
+    const handleReplace = () => {
+        const match = findMatchesRef.current[findIndex];
+        if (!match || !editorRef.current) return;
+        replaceMatch(match, findReplacement);
+        publishContent(editorRef.current.innerHTML);
+        refreshFindMatches(findQuery, findIndex);
+    };
+
+    const handleReplaceAll = () => {
+        if (!editorRef.current) return;
+        replaceAllMatches(editorRef.current, findQuery, findReplacement);
+        publishContent(editorRef.current.innerHTML);
+        refreshFindMatches(findQuery, 0);
     };
 
     const handleTemplate = (template: Template) => {
@@ -551,94 +863,379 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         publishContent(editorRef.current.innerHTML);
     };
 
+    React.useEffect(() => {
+        if (!findOpen || !editorRef.current) return;
+        const matches = findTextMatches(editorRef.current, findQuery);
+        findMatchesRef.current = matches;
+        setFindCount(matches.length);
+        if (matches[0]) {
+            setFindIndex(0);
+            selectMatch(matches[0]);
+        } else {
+            setFindIndex(0);
+        }
+    }, [findOpen, findQuery]);
+
+    const commandItems = filterSlashItems(slashItems({
+        headings: resolvedFeatures.headings,
+        lists: resolvedFeatures.lists,
+        checklist: resolvedFeatures.checklist,
+        blockquote: resolvedFeatures.blockquote,
+        codeBlock: resolvedFeatures.codeBlock,
+        table: resolvedFeatures.table,
+        callout: resolvedFeatures.callout,
+        horizontalRule: resolvedFeatures.horizontalRule,
+        image: resolvedFeatures.image,
+        variables: resolvedFeatures.variables && variables.length > 0,
+    }), slash?.query || "");
+    slashItemsRef.current = commandItems;
+
+    const mentionChoices = mentions.filter((item) =>
+        item.label.toLowerCase().includes((mention?.query || "").trim().toLowerCase())
+    );
+    mentionItemsRef.current = mentionChoices;
+
+    syncRef.current = () => {
+        syncCodeBlockPickers();
+        const editor = editorRef.current;
+        const container = containerRef.current;
+        if (!editor || !container) return;
+
+        if (resolvedFeatures.callout && editable) {
+            const containerRect = container.getBoundingClientRect();
+            const next = Array.from(editor.querySelectorAll<HTMLElement>(`.${CALLOUT_CLASS}`)).map((node, index) => {
+                if (!node.dataset.calloutId) {
+                    node.dataset.calloutId = `callout-${index}-${Math.random().toString(36).slice(2, 7)}`;
+                }
+                const rect = node.getBoundingClientRect();
+                return {
+                    id: node.dataset.calloutId,
+                    type: node.dataset.callout || "note",
+                    top: rect.top - containerRect.top + container.scrollTop + 6,
+                    left: rect.left - containerRect.left + container.scrollLeft + 8,
+                };
+            });
+            setCallouts((previous) => (
+                previous.length === next.length && previous.every((item, index) =>
+                    item.id === next[index].id &&
+                    item.type === next[index].type &&
+                    Math.abs(item.top - next[index].top) < 1 &&
+                    Math.abs(item.left - next[index].left) < 1
+                ) ? previous : next
+            ));
+        } else {
+            setCallouts((previous) => (previous.length ? [] : previous));
+        }
+
+        if (resolvedFeatures.outline) {
+            const nextOutline = collectOutline(editor);
+            setOutline((previous) => (
+                previous.length === nextOutline.length && previous.every((item, index) =>
+                    item.text === nextOutline[index].text && item.level === nextOutline[index].level
+                ) ? previous : nextOutline
+            ));
+        }
+
+        if (resolvedFeatures.wordCount) {
+            const nextStats = countDocument(editor);
+            setStats((previous) => (
+                previous.words === nextStats.words && previous.characters === nextStats.characters ? previous : nextStats
+            ));
+        }
+
+        const selection = window.getSelection();
+        const anchor = selection && selection.rangeCount > 0 ? selection.anchorNode : null;
+        const inside = Boolean(anchor && editor.contains(anchor));
+
+        if (resolvedFeatures.link && linkUi?.mode !== "create") {
+            const link = inside
+                ? (anchor instanceof Element ? anchor.closest("a") : anchor?.parentElement?.closest("a") || null)
+                : null;
+            if (link instanceof HTMLAnchorElement) {
+                linkTargetRef.current = link;
+                const pos = positionInContainer(container, link.getBoundingClientRect());
+                const href = link.getAttribute("href") || "";
+                setLinkUi((current) => (
+                    current && current.mode === "edit" && current.href === href && Math.abs(current.top - pos.top) < 2
+                        ? current
+                        : { mode: "edit", href, ...pos }
+                ));
+            } else {
+                setLinkUi((current) => (current ? null : current));
+            }
+        }
+
+        if (resolvedFeatures.table && inside && anchor) {
+            const cell = findTableCell(anchor, editor);
+            tableCellRef.current = cell;
+            const table = cell?.closest("table");
+            if (table) {
+                const pos = positionInContainer(container, table.getBoundingClientRect());
+                setTableUi((current) => (
+                    current && Math.abs(current.top - pos.top) < 1 && Math.abs(current.left - pos.left) < 1 ? current : pos
+                ));
+            } else {
+                setTableUi((current) => (current ? null : current));
+            }
+        } else if (!inside) {
+            setTableUi((current) => (current ? null : current));
+        }
+
+        if (!resolvedFeatures.shortcuts || !inside || !selection?.isCollapsed) {
+            setSlash((current) => (current ? null : current));
+            setMention((current) => (current ? null : current));
+            return;
+        }
+
+        const before = getTextBeforeCaret(editor);
+        const query = before ? slashQuery(before.text) : null;
+        if (query !== null && selection.rangeCount > 0) {
+            const pos = positionInContainer(container, selection.getRangeAt(0).getBoundingClientRect());
+            setSlash((current) => {
+                if (current && current.query === query && Math.abs(current.top - pos.top) < 2 && Math.abs(current.left - pos.left) < 2) {
+                    return current;
+                }
+                return current && current.query === query
+                    ? { ...current, ...pos }
+                    : { ...pos, query, active: 0 };
+            });
+            setMention((current) => (current ? null : current));
+            return;
+        }
+        setSlash((current) => (current ? null : current));
+
+        const typedMention = before && mentions.length > 0 ? mentionQuery(before.text) : null;
+        if (typedMention !== null && selection.rangeCount > 0) {
+            const pos = positionInContainer(container, selection.getRangeAt(0).getBoundingClientRect());
+            setMention((current) => {
+                if (
+                    current &&
+                    current.query === typedMention &&
+                    Math.abs(current.top - pos.top) < 2 &&
+                    Math.abs(current.left - pos.left) < 2
+                ) {
+                    return current;
+                }
+                return current && current.query === typedMention
+                    ? { ...current, ...pos }
+                    : { ...pos, query: typedMention, active: 0 };
+            });
+        } else {
+            setMention((current) => (current ? null : current));
+        }
+    };
+
     const containerClass = [
         "wysiwyg-container",
+        resolvedFeatures.outline ? "has-outline" : "",
         variant === "borderless" ? "wysiwyg-container--borderless" : "",
         disabled ? "wysiwyg-container--disabled" : "",
         className || "",
     ].filter(Boolean).join(" ");
 
     const isEmpty = !content || content === "" || content === "<br>" || content === "<p><br></p>";
+    const overLimit = typeof wordLimit === "number" && stats.words > wordLimit;
 
     return (
         <div ref={containerRef} className={containerClass} style={{ position: "relative" }}>
-            {editable && (
-                <Toolbar
-                    onBold={handleBold}
-                    onItalic={handleItalic}
-                    onUnderline={handleUnderline}
-                    onStrikethrough={handleStrikethrough}
-                    onHeading={handleHeading}
-                    onFontSize={handleFontSize}
-                    onFontFamily={handleFontFamily}
-                    onColor={handleColor}
-                    onLink={handleLink}
-                    onImage={handleImage}
-                    onUndo={handleUndo}
-                    onRedo={handleRedo}
-                    onAlignLeft={handleAlignLeft}
-                    onAlignCenter={handleAlignCenter}
-                    onAlignRight={handleAlignRight}
-                    onBulletList={handleBulletList}
-                    onOrderedList={handleOrderedList}
-                    onIndent={handleIndent}
-                    onOutdent={handleOutdent}
-                    onBlockquote={handleBlockquote}
-                    onCodeBlock={handleCodeBlock}
-                    onHorizontalRule={handleHorizontalRule}
-                    onInsertVariable={handleInsertVariable}
-                    onTable={handleTable}
-                    onShowTablePopover={() => {
-                        const selection = window.getSelection();
-                        if (selection && selection.rangeCount > 0) {
-                            setStoredSelection(selection.getRangeAt(0).cloneRange());
-                        }
-                        setShowTablePopover(true);
+            <div className="wysiwyg-main">
+                {editable && (
+                    <Toolbar
+                        onBold={handleBold}
+                        onItalic={handleItalic}
+                        onUnderline={handleUnderline}
+                        onStrikethrough={handleStrikethrough}
+                        onHeading={handleHeading}
+                        onFontSize={handleFontSize}
+                        onFontFamily={handleFontFamily}
+                        onColor={handleColor}
+                        onHighlight={handleHighlight}
+                        onClearFormatting={handleClearFormatting}
+                        onChecklist={handleChecklist}
+                        onCallout={() => handleCallout("note")}
+                        onFind={() => setFindOpen((open) => !open)}
+                        findOpen={findOpen}
+                        onLink={handleLink}
+                        onImage={handleImage}
+                        onUndo={handleUndo}
+                        onRedo={handleRedo}
+                        onAlignLeft={handleAlignLeft}
+                        onAlignCenter={handleAlignCenter}
+                        onAlignRight={handleAlignRight}
+                        onBulletList={handleBulletList}
+                        onOrderedList={handleOrderedList}
+                        onIndent={handleIndent}
+                        onOutdent={handleOutdent}
+                        onBlockquote={handleBlockquote}
+                        onCodeBlock={handleCodeBlock}
+                        onHorizontalRule={handleHorizontalRule}
+                        onInsertVariable={handleInsertVariable}
+                        onTable={handleTable}
+                        onShowTablePopover={() => {
+                            const selection = window.getSelection();
+                            if (selection && selection.rangeCount > 0) {
+                                setStoredSelection(selection.getRangeAt(0).cloneRange());
+                            }
+                            setShowTablePopover(true);
+                        }}
+                        showTablePopover={showTablePopover}
+                        setShowTablePopover={setShowTablePopover}
+                        tablePopoverRef={tablePopoverRef}
+                        templates={templates}
+                        onSelectTemplate={handleTemplate}
+                        formatState={formatState}
+                        features={resolvedFeatures}
+                        variables={variables}
+                        className={toolbarClassName}
+                    />
+                )}
+                {editable && findOpen && resolvedFeatures.findReplace ? (
+                    <FindReplaceBar
+                        query={findQuery}
+                        replacement={findReplacement}
+                        index={findIndex}
+                        total={findCount}
+                        onQuery={setFindQuery}
+                        onReplacement={setFindReplacement}
+                        onPrev={() => selectFindMatch(findMatchesRef.current, findIndex - 1)}
+                        onNext={() => selectFindMatch(findMatchesRef.current, findIndex + 1)}
+                        onReplace={handleReplace}
+                        onReplaceAll={handleReplaceAll}
+                        onClose={() => setFindOpen(false)}
+                    />
+                ) : null}
+                <div
+                    ref={editorRef}
+                    className={`nodegeeks-react-wysiwyg-editor${placeholder && isEmpty ? " is-empty" : ""}`}
+                    contentEditable={editable}
+                    onInput={handleChange}
+                    onPaste={handlePaste}
+                    onKeyDown={handleKeyDown}
+                    onBlur={onBlur}
+                    onFocus={onFocus}
+                    onMouseDown={(event) => {
+                        if (!editable || !resolvedFeatures.checklist) return;
+                        const item = checklistItemFromClick(event);
+                        if (!item || !editorRef.current) return;
+                        event.preventDefault();
+                        toggleChecklistItem(item);
+                        publishContent(editorRef.current.innerHTML);
                     }}
-                    showTablePopover={showTablePopover}
-                    setShowTablePopover={setShowTablePopover}
-                    tablePopoverRef={tablePopoverRef}
-                    templates={templates}
-                    onSelectTemplate={handleTemplate}
-                    formatState={formatState}
-                    features={resolvedFeatures}
-                    variables={variables}
-                    className={toolbarClassName}
+                    onClick={(event) => {
+                        const target = event.target;
+                        if (!(target instanceof HTMLImageElement) || !resolvedFeatures.image || !containerRef.current) return;
+                        imageTargetRef.current = target;
+                        const pos = positionInContainer(containerRef.current, target.getBoundingClientRect());
+                        setLinkUi(null);
+                        setImageUi({
+                            mode: "edit",
+                            src: target.getAttribute("src") || "",
+                            alt: target.alt || "",
+                            width: target.getAttribute("width") || "",
+                            ...pos,
+                        });
+                    }}
+                    suppressContentEditableWarning={true}
+                    role="textbox"
+                    aria-label={ariaLabel}
+                    aria-multiline="true"
+                    aria-disabled={disabled || undefined}
+                    aria-readonly={readOnly || undefined}
+                    data-placeholder={placeholder}
+                    spellCheck
+                    style={{
+                        minHeight: toCssSize(minHeight),
+                        maxHeight: toCssSize(maxHeight),
+                    }}
                 />
-            )}
-            <div
-                ref={editorRef}
-                className={`nodegeeks-react-wysiwyg-editor${placeholder && isEmpty ? " is-empty" : ""}`}
-                contentEditable={editable}
-                onInput={handleChange}
-                onPaste={handlePaste}
-                onKeyDown={handleKeyDown}
-                onBlur={onBlur}
-                onFocus={onFocus}
-                suppressContentEditableWarning={true}
-                role="textbox"
-                aria-label={ariaLabel}
-                aria-multiline="true"
-                aria-disabled={disabled || undefined}
-                aria-readonly={readOnly || undefined}
-                data-placeholder={placeholder}
-                spellCheck
-                style={{
-                    minHeight: toCssSize(minHeight),
-                    maxHeight: toCssSize(maxHeight),
-                }}
-            />
-            {codeBlocks.map((block) => (
-                <CodeBlockLanguageSelect
-                    key={block.id}
-                    id={`wysiwyg-code-lang-${block.id}`}
-                    language={block.language}
-                    top={block.top}
-                    left={block.left}
-                    onChange={(language) => handleCodeLanguageChange(block.id, language)}
+                {resolvedFeatures.wordCount ? (
+                    <div className={`wysiwyg-status${overLimit ? " is-over" : ""}`} data-testid="word-count">
+                        {stats.words} {stats.words === 1 ? "word" : "words"}
+                        {typeof wordLimit === "number" ? ` / ${wordLimit}` : ""}
+                        {" · "}
+                        {stats.characters} characters
+                    </div>
+                ) : null}
+                {codeBlocks.map((block) => (
+                    <CodeBlockLanguageSelect
+                        key={block.id}
+                        id={`wysiwyg-code-lang-${block.id}`}
+                        language={block.language}
+                        top={block.top}
+                        left={block.left}
+                        onChange={(language) => handleCodeLanguageChange(block.id, language)}
+                    />
+                ))}
+                {callouts.map((item) => (
+                    <CalloutTypeSelect
+                        key={item.id}
+                        type={item.type}
+                        top={item.top}
+                        left={item.left}
+                        onChange={(type) => handleCalloutType(item.id, type)}
+                    />
+                ))}
+                {slash ? (
+                    <SlashMenu
+                        label="Insert"
+                        testId="slash-menu"
+                        top={slash.top}
+                        left={slash.left}
+                        items={commandItems}
+                        activeIndex={slash.active}
+                        onHover={(index) => setSlash({ ...slash, active: index })}
+                        onSelect={(item) => runSlashCommand(item.id)}
+                    />
+                ) : null}
+                {mention ? (
+                    <SlashMenu
+                        label="Mention"
+                        testId="mention-menu"
+                        top={mention.top}
+                        left={mention.left}
+                        items={mentionChoices.map((item) => ({ id: item.id, label: item.label, keywords: item.kind || "" }))}
+                        activeIndex={mention.active}
+                        onHover={(index) => setMention({ ...mention, active: index })}
+                        onSelect={(item) => insertMention(mentionChoices.find((choice) => choice.id === item.id))}
+                    />
+                ) : null}
+                {linkUi ? (
+                    <LinkPopover
+                        top={linkUi.top}
+                        left={linkUi.left}
+                        mode={linkUi.mode}
+                        href={linkUi.href}
+                        onApply={applyLink}
+                        onRemove={removeLink}
+                        onClose={() => setLinkUi(null)}
+                    />
+                ) : null}
+                {imageUi ? (
+                    <ImagePopover
+                        top={imageUi.top}
+                        left={imageUi.left}
+                        mode={imageUi.mode}
+                        src={imageUi.src}
+                        alt={imageUi.alt}
+                        width={imageUi.width}
+                        onApply={applyImage}
+                        onClose={() => setImageUi(null)}
+                    />
+                ) : null}
+                {tableUi ? (
+                    <TableEditBar top={tableUi.top} left={tableUi.left} onAction={handleTableAction} />
+                ) : null}
+                {debug ? <DebugPanel selectionState={selectionState} /> : null}
+            </div>
+            {resolvedFeatures.outline ? (
+                <OutlinePanel
+                    items={outline}
+                    onSelect={(index) => {
+                        if (!editorRef.current) return;
+                        focusOutlineItem(editorRef.current, index);
+                    }}
                 />
-            ))}
-            {debug ? <DebugPanel selectionState={selectionState} /> : null}
+            ) : null}
         </div>
     );
 };

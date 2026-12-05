@@ -18,7 +18,10 @@ const ALLOWED_ATTRIBUTES: Record<string, Set<string>> = {
     font: new Set(["color", "face", "size"]),
     pre: new Set(["data-language", "data-code-id", "class", "spellcheck"]),
     code: new Set(["class"]),
-    "*": new Set(["style", "class", "data-binding", "data-language"]),
+    li: new Set(["data-checked"]),
+    div: new Set(["data-callout", "data-callout-id"]),
+    span: new Set(["data-mention-id", "data-mention-kind", "contenteditable"]),
+    "*": new Set(["style", "class", "data-binding", "data-language", "contenteditable"]),
 };
 
 const SAFE_URL_PROTOCOLS = /^(https?:|mailto:|tel:|blob:|data:image\/)/i;
@@ -56,6 +59,22 @@ function sanitizeAttribute(tagName: string, name: string, value: string): string
 
     if (name === "target") {
         return value === "_blank" ? "_blank" : null;
+    }
+
+    if (name === "contenteditable") {
+        return value === "false" ? "false" : null;
+    }
+
+    if (name === "data-checked") {
+        return value === "true" || value === "false" ? value : null;
+    }
+
+    if (name === "data-callout") {
+        return value === "note" || value === "warning" || value === "tip" ? value : null;
+    }
+
+    if (name === "data-mention-kind") {
+        return value === "person" || value === "ticket" || value === "article" ? value : null;
     }
 
     return value;

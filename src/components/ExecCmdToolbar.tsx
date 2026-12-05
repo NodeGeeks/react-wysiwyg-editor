@@ -29,6 +29,12 @@ interface ToolbarProps {
     onBlockquote: () => void;
     onCodeBlock: () => void;
     onHorizontalRule: () => void;
+    onHighlight: (color: string) => void;
+    onClearFormatting: () => void;
+    onChecklist: () => void;
+    onCallout: () => void;
+    onFind: () => void;
+    findOpen?: boolean;
     onInsertVariable: (path: string) => void;
     onTable: (rows: number, columns: number, styles: TableStyles) => void;
     onShowTablePopover: () => void;
@@ -63,6 +69,10 @@ const toolbarIcons = {
     blockquote: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="icon icon-tabler icons-tabler-outline icon-tabler-blockquote"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 15h15" /><path d="M21 19h-15" /><path d="M15 11h6" /><path d="M21 7h-6" /><path d="M9 9h1a1 1 0 1 1 -1 1v-2.5a2 2 0 0 1 2 -2" /><path d="M3 9h1a1 1 0 1 1 -1 1v-2.5a2 2 0 0 1 2 -2" /></svg>,
     code: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 8l-4 4l4 4" /><path d="M17 8l4 4l-4 4" /><path d="M14 4l-4 16" /></svg>,
     hr: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 12l16 0" /></svg>,
+    checklist: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6h11" /><path d="M9 12h11" /><path d="M9 18h11" /><path d="M4 6l1 1l2 -2" /><path d="M4 12l1 1l2 -2" /><path d="M4 18l1 1l2 -2" /></svg>,
+    clear: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 20h-10.5l-4.21 -4.3a1 1 0 0 1 0 -1.41l10 -10a1 1 0 0 1 1.41 0l5 5a1 1 0 0 1 0 1.41l-9.2 9.3" /><path d="M18 13.3l-6.3 -6.3" /></svg>,
+    callout: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 9h.01" /><path d="M11 12h1v4h1" /><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8l-4 4v-4h-2a2 2 0 0 1 -2 -2z" /></svg>,
+    find: <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg>,
 };
 
 export const Toolbar: React.FC<ToolbarProps> = ({
@@ -88,6 +98,12 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     onBlockquote,
     onCodeBlock,
     onHorizontalRule,
+    onHighlight,
+    onClearFormatting,
+    onChecklist,
+    onCallout,
+    onFind,
+    findOpen = false,
     onInsertVariable,
     onTable,
     onShowTablePopover,
@@ -102,6 +118,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     className,
 }) => {
     const [highlightedTextColor, setHighlightedTextColor] = React.useState("black");
+    const [highlightColor, setHighlightColor] = React.useState("#fff3a3");
     const [showTemplateSelector, setShowTemplateSelector] = React.useState(false);
     const [showVariableSelector, setShowVariableSelector] = React.useState(false);
     const templateSelectorRef = React.useRef<HTMLDivElement>(null);
@@ -126,8 +143,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     const showInline = features.bold || features.italic || features.underline || features.strikethrough;
     const showFonts = features.fontSize || features.fontFamily || features.headings;
     const showAlign = features.alignment;
-    const showLists = features.lists || features.indent;
-    const showInsert = features.color || features.link || features.image || features.blockquote || features.codeBlock || features.horizontalRule;
+    const showLists = features.lists || features.indent || features.checklist;
+    const showInsert = features.color || features.highlight || features.clearFormatting || features.link || features.image || features.blockquote || features.codeBlock || features.horizontalRule || features.callout;
     const showHistory = features.undo;
     const showTable = features.table;
     const showTemplates = features.templates && templates.length > 0;
@@ -192,6 +209,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                             <button type="button" onClick={onOrderedList} title="Numbered List" className={formatState.isOrderedList ? "active" : ""}>{toolbarIcons.orderedList}</button>
                         </>
                     )}
+                    {features.checklist && (
+                        <button type="button" onClick={onChecklist} title="Checklist">{toolbarIcons.checklist}</button>
+                    )}
                     {features.indent && (
                         <>
                             <button type="button" onClick={onIndent} title="Increase Indent">{toolbarIcons.indentIncrease}</button>
@@ -237,10 +257,49 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                             </button>
                         </div>
                     )}
+                    {features.highlight && (
+                        <div style={{ position: "relative", display: "inline-block" }}>
+                            <button
+                                type="button"
+                                title="Highlight"
+                                style={{
+                                    background: "transparent",
+                                    border: "none",
+                                    borderBottom: `4px solid ${highlightColor}`,
+                                    padding: "10px 14px",
+                                    position: "relative",
+                                }}
+                            >
+                                H
+                                <input
+                                    data-testid="highlight-input"
+                                    type="color"
+                                    onChange={(e) => {
+                                        setHighlightColor(e.target.value);
+                                        onHighlight(e.target.value);
+                                    }}
+                                    title="Highlight"
+                                    style={{
+                                        position: "absolute",
+                                        left: 0,
+                                        top: 0,
+                                        width: "100%",
+                                        height: "100%",
+                                        opacity: 0,
+                                        cursor: "pointer",
+                                    }}
+                                />
+                            </button>
+                        </div>
+                    )}
+                    {features.clearFormatting && (
+                        <button type="button" onClick={onClearFormatting} title="Clear formatting">{toolbarIcons.clear}</button>
+                    )}
                     {features.link && <button type="button" onClick={onLink} title="Add Link">{toolbarIcons.link}</button>}
                     {features.image && <button type="button" onClick={onImage} title="Add Image">{toolbarIcons.image}</button>}
                     {features.blockquote && <button type="button" onClick={onBlockquote} title="Blockquote">{toolbarIcons.blockquote}</button>}
                     {features.codeBlock && <button type="button" onClick={onCodeBlock} title="Code Block">{toolbarIcons.code}</button>}
+                    {features.callout && <button type="button" onClick={onCallout} title="Callout">{toolbarIcons.callout}</button>}
                     {features.horizontalRule && <button type="button" onClick={onHorizontalRule} title="Horizontal Rule">{toolbarIcons.hr}</button>}
                 </div>
             )}
@@ -249,6 +308,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 <div className="toolbar-group">
                     <button type="button" onClick={onUndo} title="Undo">{toolbarIcons.undo}</button>
                     <button type="button" onClick={onRedo} title="Redo">{toolbarIcons.redo}</button>
+                    {features.findReplace && (
+                        <button type="button" onClick={onFind} title="Find and replace" className={findOpen ? "active" : ""}>{toolbarIcons.find}</button>
+                    )}
                 </div>
             )}
 
