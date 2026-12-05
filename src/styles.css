@@ -207,32 +207,31 @@
 .wysiwyg-code-lang__trigger {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 28px;
+  gap: 4px;
+  height: 24px;
   margin: 0;
-  padding: 0 8px 0 8px;
-  border: 1px solid #7d8998;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #0f141a;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #5f6b7a;
   font-family: var(--wysiwyg-font);
-  font-size: 14px;
-  font-weight: 400;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1;
   cursor: pointer;
   box-shadow: none;
 }
 
-.wysiwyg-code-lang__trigger:hover {
-  background: #f2f3f3;
-  border-color: #424650;
+.wysiwyg-code-lang__trigger:hover,
+.wysiwyg-code-lang.is-open .wysiwyg-code-lang__trigger {
+  background: transparent;
+  color: #0f141a;
 }
 
-.wysiwyg-code-lang.is-open .wysiwyg-code-lang__trigger,
 .wysiwyg-code-lang__trigger:focus-visible {
-  border-color: #0972d3;
-  outline: 2px solid rgba(9, 114, 211, 0.4);
-  outline-offset: 1px;
+  outline: none;
+  color: #0972d3;
 }
 
 .wysiwyg-code-lang__value {
@@ -257,9 +256,9 @@
   overflow: auto;
   list-style: none;
   background: #ffffff;
-  border: 1px solid #7d8998;
+  border: 0;
   border-radius: 8px;
-  box-shadow: 0 4px 20px rgba(0, 7, 22, 0.16);
+  box-shadow: 0 4px 16px rgba(0, 7, 22, 0.12);
 }
 
 .wysiwyg-code-lang__option {

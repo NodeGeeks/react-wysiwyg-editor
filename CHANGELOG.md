@@ -2,7 +2,8 @@
 
 ## 0.5.2
 
-- Replace the native code-language `<select>` with a Cloudscape-style button menu so every language is visible and selectable
+- Replace the native code-language `<select>` with an inline menu so every language is visible and selectable
+- Language control is borderless with a transparent background
 
 ## 0.5.1
 
