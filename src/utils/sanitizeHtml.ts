@@ -16,7 +16,7 @@ const ALLOWED_ATTRIBUTES: Record<string, Set<string>> = {
     th: new Set(["colspan", "rowspan", "style"]),
     table: new Set(["style"]),
     font: new Set(["color", "face", "size"]),
-    pre: new Set(["data-language", "class", "spellcheck"]),
+    pre: new Set(["data-language", "data-code-id", "class", "spellcheck"]),
     code: new Set(["class"]),
     "*": new Set(["style", "class", "data-binding", "data-language"]),
 };

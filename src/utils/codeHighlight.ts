@@ -79,10 +79,31 @@ export function getCodeBlockLanguage(pre: HTMLPreElement): string {
     return normalizeCodeLanguage(pre.getAttribute("data-language") || pre.dataset.language);
 }
 
-export function createCodeBlockHtml(language = DEFAULT_CODE_LANGUAGE, initial = ""): string {
+export function createCodeBlockElement(language = DEFAULT_CODE_LANGUAGE, initial = ""): HTMLPreElement {
     const lang = normalizeCodeLanguage(language);
-    const body = initial || "\n";
-    return `<pre class="${CODE_BLOCK_CLASS}" data-language="${lang}"><code class="language-${lang}">${escapeHtml(body)}</code></pre>`;
+    const pre = document.createElement("pre");
+    pre.className = CODE_BLOCK_CLASS;
+    pre.setAttribute("data-language", lang);
+    const code = document.createElement("code");
+    code.className = `language-${lang}`;
+    code.textContent = initial || "\n";
+    pre.appendChild(code);
+    return pre;
+}
+
+export function createCodeBlockHtml(language = DEFAULT_CODE_LANGUAGE, initial = ""): string {
+    return createCodeBlockElement(language, initial).outerHTML;
+}
+
+export function placeCaretInCodeBlock(pre: HTMLPreElement): void {
+    const code = pre.querySelector("code") || pre;
+    const selection = window.getSelection();
+    if (!selection) return;
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    range.collapse(false);
+    selection.removeAllRanges();
+    selection.addRange(range);
 }
 
 export function highlightCodeElement(code: HTMLElement, language: string): void {
