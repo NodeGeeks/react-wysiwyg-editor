@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2
+
+- Replace the native code-language `<select>` with a Cloudscape-style button menu so every language is visible and selectable
+
 ## 0.5.1
 
 - Always show the code-block language dropdown on every code block (not only when the caret is detected inside it)

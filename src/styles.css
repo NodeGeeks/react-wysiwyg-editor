@@ -201,42 +201,99 @@
 .wysiwyg-code-lang {
   position: absolute;
   z-index: 40;
-  display: flex;
+  pointer-events: auto;
+}
+
+.wysiwyg-code-lang__trigger {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  pointer-events: auto;
+  height: 28px;
+  margin: 0;
+  padding: 0 8px 0 8px;
+  border: 1px solid #7d8998;
+  border-radius: 8px;
   background: #ffffff;
-  border: 1px solid var(--wysiwyg-border);
-  border-radius: 6px;
-  padding: 2px 6px 2px 8px;
-  box-shadow: 0 1px 2px rgba(15, 20, 26, 0.12);
-}
-
-.wysiwyg-code-lang__label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--wysiwyg-muted);
-  white-space: nowrap;
-}
-
-.wysiwyg-code-lang__select {
-  appearance: auto;
-  border: none;
-  background: transparent;
-  color: var(--wysiwyg-text);
-  font-size: 13px;
+  color: #0f141a;
   font-family: var(--wysiwyg-font);
-  line-height: 1.2;
-  padding: 2px 4px;
-  min-width: 140px;
-  max-width: 220px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.wysiwyg-code-lang__trigger:hover {
+  background: #f2f3f3;
+  border-color: #424650;
+}
+
+.wysiwyg-code-lang.is-open .wysiwyg-code-lang__trigger,
+.wysiwyg-code-lang__trigger:focus-visible {
+  border-color: #0972d3;
+  outline: 2px solid rgba(9, 114, 211, 0.4);
+  outline-offset: 1px;
+}
+
+.wysiwyg-code-lang__value {
+  min-width: 4.5em;
+  text-align: left;
+}
+
+.wysiwyg-code-lang.is-up .wysiwyg-code-lang__menu {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.wysiwyg-code-lang__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 50;
+  min-width: 200px;
+  max-height: 280px;
+  margin: 0;
+  padding: 4px 0;
+  overflow: auto;
+  list-style: none;
+  background: #ffffff;
+  border: 1px solid #7d8998;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 7, 22, 0.16);
+}
+
+.wysiwyg-code-lang__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 6px 12px;
+  border: 0;
+  background: transparent;
+  color: #0f141a;
+  font-family: var(--wysiwyg-font);
+  font-size: 14px;
+  text-align: left;
   cursor: pointer;
 }
 
-.wysiwyg-code-lang__select:hover,
-.wysiwyg-code-lang__select:focus {
-  border-color: var(--wysiwyg-border-focus);
+.wysiwyg-code-lang__option:hover,
+.wysiwyg-code-lang__option:focus-visible {
+  background: #f2f3f3;
   outline: none;
+}
+
+.wysiwyg-code-lang__option[aria-selected="true"] {
+  background: #f2f8fd;
+}
+
+.wysiwyg-code-lang__check {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  color: #0972d3;
+  flex: 0 0 14px;
 }
 
 /* Prism token colors — clean Google Docs-like palette */

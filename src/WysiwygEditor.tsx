@@ -194,7 +194,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             editorRef.current.querySelectorAll<HTMLPreElement>(`pre.${CODE_BLOCK_CLASS}, pre[data-language]`)
         );
 
-        setCodeBlocks(pres.map((pre, index) => {
+        const next = pres.map((pre, index) => {
             pre.classList.add(CODE_BLOCK_CLASS);
             if (!pre.dataset.codeId) {
                 pre.dataset.codeId = `code-${index}-${Math.random().toString(36).slice(2, 7)}`;
@@ -203,10 +203,25 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             return {
                 id: pre.dataset.codeId,
                 language: getCodeBlockLanguage(pre),
-                top: preRect.top - containerRect.top + containerRef.current!.scrollTop + 8,
+                top: preRect.top - containerRect.top + containerRef.current!.scrollTop + 6,
                 left: preRect.left - containerRect.left + containerRef.current!.scrollLeft + 8,
             };
-        }));
+        });
+
+        setCodeBlocks((previous) => {
+            if (
+                previous.length === next.length &&
+                previous.every((item, index) =>
+                    item.id === next[index].id &&
+                    item.language === next[index].language &&
+                    Math.abs(item.top - next[index].top) < 1 &&
+                    Math.abs(item.left - next[index].left) < 1
+                )
+            ) {
+                return previous;
+            }
+            return next;
+        });
     }, [editable, resolvedFeatures.codeBlock]);
 
     React.useEffect(() => {
