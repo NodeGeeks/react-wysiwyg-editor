@@ -16,7 +16,9 @@ const ALLOWED_ATTRIBUTES: Record<string, Set<string>> = {
     th: new Set(["colspan", "rowspan", "style"]),
     table: new Set(["style"]),
     font: new Set(["color", "face", "size"]),
-    "*": new Set(["style", "class", "data-binding"]),
+    pre: new Set(["data-language", "class", "spellcheck"]),
+    code: new Set(["class"]),
+    "*": new Set(["style", "class", "data-binding", "data-language"]),
 };
 
 const SAFE_URL_PROTOCOLS = /^(https?:|mailto:|tel:|blob:|data:image\/)/i;

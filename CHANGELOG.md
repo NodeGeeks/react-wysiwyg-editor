@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+### Code blocks
+- Google Docs–style language picker on active code blocks
+- Syntax highlighting via Prism.js (MIT) for a curated popular language set
+- Plain-text paste, Enter, and Tab behave correctly inside code blocks
+- Exported `CODE_LANGUAGES`, `createCodeBlockHtml`, and highlight helpers
+
 ## 0.4.0
 
 ### Capabilities for Cloudscape product suites

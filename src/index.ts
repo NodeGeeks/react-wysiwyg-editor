@@ -18,3 +18,12 @@ export {
 export { sanitizeHtml } from "./utils/sanitizeHtml";
 export { processBindings, applyBindingsToElement, resolveBinding } from "./utils/bindings";
 export type { Bindings } from "./utils/bindings";
+
+export { CODE_LANGUAGES, DEFAULT_CODE_LANGUAGE } from "./utils/codeLanguages";
+export type { CodeLanguage } from "./utils/codeLanguages";
+export {
+    createCodeBlockHtml,
+    highlightAllCodeBlocks,
+    applyCodeBlockLanguage,
+    normalizeCodeLanguage
+} from "./utils/codeHighlight";

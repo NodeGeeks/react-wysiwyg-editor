@@ -13,6 +13,7 @@ A feature-rich WYSIWYG editor for React with text formatting, templates, nested 
 
 - Rich text editing (bold, italic, underline, strikethrough, headings, lists, alignment)
 - Link, image, table, blockquote, code block, horizontal rule
+- Code blocks with Google Docs–style language picker + Prism.js syntax highlighting (MIT)
 - Template support with live `{{path.to.value}}` bindings
 - Insert merge-field variables at the caret
 - Per-surface `features` presets (ticket, CRM, knowledge base, notes)
@@ -120,6 +121,14 @@ Override CSS variables in your app:
 - `KNOWLEDGE_BASE_EDITOR_FEATURES`
 - `NOTES_EDITOR_FEATURES`
 - `DEFAULT_EDITOR_FEATURES`
+
+### Code blocks
+
+Insert a code block from the toolbar. Click inside it to show a compact language menu (Plain text, JavaScript, TypeScript, Python, SQL, Bash, …). Highlighting uses [Prism.js](https://prismjs.com/) (MIT). The language is stored as `data-language` on the `<pre>` for consumers.
+
+```tsx
+import { CODE_LANGUAGES, createCodeBlockHtml } from "nodegeeks-react-wysiwyg-editor";
+```
 
 ## Demo
 
