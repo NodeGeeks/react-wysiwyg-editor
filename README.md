@@ -11,7 +11,7 @@ A React rich-text editor for product surfaces such as ticket replies, CRM email,
 **Live demo:** https://nodegeeks.github.io/react-wysiwyg-editor/ after GitHub Pages is set to deploy from the Actions workflow  
 **Local demo:** `npm run demo:dev`
 
-The current source is **0.6.0**. The copy on npm stays at the last version you publish.
+The current source is **0.7.0**. The copy on npm stays at the last version you publish.
 
 ## Installation
 
@@ -141,6 +141,9 @@ Find and replace matches case-insensitively and can replace the current match or
 | `variables` | `VariableOption[]` | `{ label, path, description? }` merge fields |
 | `mentions` | `MentionOption[]` | `{ id, label, kind? }` options for `@` |
 | `wordLimit` | `number` | Soft word limit shown next to the count |
+| `comments` | `CommentAdapter` | Host-owned threads. The editor stores only `data-comment-id` |
+| `trackChanges` | `TrackChangesAdapter` | Suggestion mode. Insertions and deletions stay in the saved HTML |
+| `collaboration` | `CollaborationAdapter` | Local HTML and caret snapshots out, remote carets in |
 | `features` | `EditorFeatures` | Flags below. Omitted flags use the default |
 | `placeholder` | `string` | Shown while the document is empty |
 | `minHeight` / `maxHeight` | `number \| string` | Editor body size. Numbers are pixels |
@@ -218,6 +221,44 @@ Images keep `src`, `alt`, and `width`. Links keep `href`. Tables keep `colspan` 
 
 Highlighting inside the live editor is applied for you. For saved HTML rendered somewhere else, call `highlightAllCodeBlocks(container)` after the markup is in the document.
 
+A comment is `<span class="wysiwyg-comment" data-comment-id="cmt-1">selected text</span>`. The thread body is not in the HTML. A suggestion is `<ins class="wysiwyg-change" data-change-id="chg-1" data-change-author="sam" data-change-at="2026-12-06T00:00:00.000Z">` or the same attributes on `<del>`.
+
+## Comments, track changes, and shared editing
+
+The editor does not store threads or sync documents. Pass adapters and keep the API in your app.
+
+```tsx
+<WysiwygEditor
+  content={html}
+  setContent={setHtml}
+  comments={{
+    threads,
+    currentUser: { id: "sam", name: "Sam Chen" },
+    onCreate: (draft) => saveThread(draft),
+    onReply: (threadId, message) => saveReply(threadId, message),
+    onResolve: (threadId, resolved) => saveResolved(threadId, resolved),
+    onDelete: (threadId) => removeThread(threadId),
+  }}
+  trackChanges={{
+    enabled: tracking,
+    currentUser: { id: "sam", name: "Sam Chen" },
+    onToggle: setTracking,
+    onAccept: (change) => recordDecision(change, "accept"),
+    onReject: (change) => recordDecision(change, "reject"),
+  }}
+  collaboration={{
+    user: { id: "sam", name: "Sam Chen", color: "#0972d3" },
+    peers,
+    onDocument: (nextHtml) => broadcast(nextHtml),
+    onPresence: (presence) => broadcastCaret(presence),
+  }}
+/>
+```
+
+`onDocument` fires for local edits. A remote document comes back through `content`. `peers[].offset` is a character offset; `null` hides that caret. Conflict handling stays in the host.
+
+Paste of plain text that is obviously Markdown (a heading, a fence, a task list, a table, or a list of at least two items) becomes HTML. One line such as `- item` stays a paragraph. Shift+paste is always plain text. `markdownToHtml` and `htmlToMarkdown` are exported for the same conversion outside the editor. Insertions are kept as text. Deletions become `~~struck~~`.
+
 ## Exports
 
 ```tsx
@@ -240,6 +281,9 @@ import {
   highlightAllCodeBlocks,
   applyCodeBlockLanguage,
   normalizeCodeLanguage,
+  markdownToHtml,
+  htmlToMarkdown,
+  looksLikeMarkdown,
 } from "nodegeeks-react-wysiwyg-editor";
 ```
 

@@ -1,4 +1,4 @@
-const DROP_TAGS = new Set(["script", "style", "meta", "link", "title", "xml", "o:p"]);
+const DROP_TAGS = new Set(["script", "style", "meta", "link", "title", "xml"]);
 
 interface StyleFlags {
     weight: boolean;
@@ -29,6 +29,8 @@ function isNeutralBold(element: HTMLElement): boolean {
 function wordHeadingTag(element: HTMLElement): string | null {
     const className = element.getAttribute("class") || "";
     const style = element.getAttribute("style") || "";
+    if (/MsoTitle\b/i.test(className)) return "h1";
+    if (/MsoSubtitle\b/i.test(className)) return "h2";
     const match = className.match(/MsoHeading([1-3])/i) || style.match(/mso-style-name:\s*heading\s*([1-3])/i);
     return match ? `h${match[1]}` : null;
 }
@@ -125,6 +127,21 @@ function convertNode(node: Node): Node | null {
         return applyStyle(flags, wrap("em", children), false);
     }
 
+    if (tag === "p" && element.hasAttribute("data-office-list")) {
+        const item = wrap("li", children);
+        item.dataset.officeList = element.getAttribute("data-office-list") || "ul";
+        item.dataset.officeLevel = element.getAttribute("data-office-level") || "1";
+        return item;
+    }
+
+    if (tag === "imagedata" || tag === "v:imagedata") {
+        const src = element.getAttribute("src");
+        if (!src) return children;
+        const image = document.createElement("img");
+        image.setAttribute("src", src);
+        return image;
+    }
+
     const heading = wordHeadingTag(element);
     if ((tag === "p" || tag === "div") && heading) {
         return wrap(heading, children);
@@ -158,6 +175,35 @@ function convertNode(node: Node): Node | null {
     return next;
 }
 
+interface OfficeItem {
+    li: HTMLLIElement;
+    level: number;
+    kind: "ul" | "ol";
+}
+
+function nestOfficeItems(items: OfficeItem[]): HTMLElement {
+    const rootList = document.createElement(items[0].kind);
+    const stack: Array<{ level: number; list: HTMLElement; li: HTMLLIElement | null }> = [
+        { level: items[0].level, list: rootList, li: null },
+    ];
+
+    items.forEach((item) => {
+        while (stack.length > 1 && item.level < stack[stack.length - 1].level) {
+            stack.pop();
+        }
+        let top = stack[stack.length - 1];
+        if (item.level > top.level) {
+            const nested = document.createElement(item.kind);
+            (top.li || top.list).appendChild(nested);
+            stack.push({ level: item.level, list: nested, li: null });
+            top = stack[stack.length - 1];
+        }
+        top.list.appendChild(item.li);
+        top.li = item.li;
+    });
+    return rootList;
+}
+
 function groupLooseListItems(root: HTMLElement): void {
     const children = Array.from(root.childNodes);
     let index = 0;
@@ -167,13 +213,52 @@ function groupLooseListItems(root: HTMLElement): void {
             index += 1;
             continue;
         }
-        const list = document.createElement("ul");
-        root.insertBefore(list, child);
+        const run: HTMLLIElement[] = [];
         while (index < children.length && children[index] instanceof HTMLLIElement && children[index].parentElement === root) {
-            list.appendChild(children[index]);
+            run.push(children[index] as HTMLLIElement);
             index += 1;
         }
+        const office = run.every((item) => item.dataset.officeLevel);
+        const placeholder = document.createTextNode("");
+        root.insertBefore(placeholder, run[0]);
+        const list = office
+            ? nestOfficeItems(run.map((item) => ({
+                li: item,
+                level: Number(item.dataset.officeLevel || "1"),
+                kind: item.dataset.officeList === "ol" ? "ol" : "ul",
+            })))
+            : document.createElement("ul");
+        if (!office) run.forEach((item) => list.appendChild(item));
+        list.querySelectorAll("li").forEach((item) => {
+            item.removeAttribute("data-office-list");
+            item.removeAttribute("data-office-level");
+        });
+        placeholder.replaceWith(list);
     }
+}
+
+function prepareOfficeDocument(body: HTMLElement): void {
+    const comments: Comment[] = [];
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_COMMENT);
+    let current = walker.nextNode();
+    while (current) {
+        comments.push(current as Comment);
+        current = walker.nextNode();
+    }
+    comments.forEach((comment) => comment.parentNode?.removeChild(comment));
+
+    Array.from(body.querySelectorAll("p")).forEach((paragraph) => {
+        if (!isListParagraph(paragraph)) return;
+        const style = paragraph.getAttribute("style") || "";
+        const level = style.match(/level(\d+)/i)?.[1] || "1";
+        const ignore = Array.from(paragraph.querySelectorAll("span")).find((span) => (
+            /mso-list\s*:\s*Ignore/i.test(span.getAttribute("style") || "")
+        ));
+        const marker = (ignore?.textContent || "").replace(/\u00a0/g, " ").trim();
+        ignore?.remove();
+        paragraph.setAttribute("data-office-list", /^(\d+|[a-zA-Z])[.)]/.test(marker) ? "ol" : "ul");
+        paragraph.setAttribute("data-office-level", level);
+    });
 }
 
 /**
@@ -183,6 +268,7 @@ function groupLooseListItems(root: HTMLElement): void {
 export function normalizePastedHtml(html: string): string {
     if (!html || typeof document === "undefined") return html || "";
     const doc = new DOMParser().parseFromString(html, "text/html");
+    prepareOfficeDocument(doc.body);
     const result = document.createElement("div");
     Array.from(doc.body.childNodes).forEach((node) => {
         const converted = convertNode(node);

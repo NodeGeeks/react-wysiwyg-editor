@@ -3,7 +3,7 @@ const ALLOWED_TAGS = new Set([
     "h1", "h2", "h3", "h4", "h5", "h6",
     "ul", "ol", "li",
     "blockquote", "pre", "code",
-    "strong", "b", "em", "i", "u", "s", "strike", "sub", "sup", "mark",
+    "strong", "b", "em", "i", "u", "s", "strike", "sub", "sup", "mark", "ins", "del",
     "a", "img",
     "table", "thead", "tbody", "tfoot", "tr", "th", "td",
     "font",
@@ -21,7 +21,9 @@ const ALLOWED_ATTRIBUTES: Record<string, Set<string>> = {
     li: new Set(["data-checked"]),
     div: new Set(["data-callout", "data-callout-id"]),
     span: new Set(["data-mention-id", "data-mention-kind", "contenteditable"]),
-    "*": new Set(["style", "class", "data-binding", "data-language", "contenteditable"]),
+    ins: new Set(["data-change-id", "data-change-author", "data-change-at"]),
+    del: new Set(["data-change-id", "data-change-author", "data-change-at"]),
+    "*": new Set(["style", "class", "data-binding", "data-language", "contenteditable", "data-comment-id", "data-change-id", "data-change-author", "data-change-at"]),
 };
 
 const SAFE_URL_PROTOCOLS = /^(https?:|mailto:|tel:|blob:|data:image\/)/i;
@@ -75,6 +77,14 @@ function sanitizeAttribute(tagName: string, name: string, value: string): string
 
     if (name === "data-mention-kind") {
         return value === "person" || value === "ticket" || value === "article" ? value : null;
+    }
+
+    if (name === "data-comment-id" || name === "data-change-id" || name === "data-change-author") {
+        return /^[\w-]{1,64}$/.test(value) ? value : null;
+    }
+
+    if (name === "data-change-at") {
+        return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value) ? value : null;
     }
 
     return value;

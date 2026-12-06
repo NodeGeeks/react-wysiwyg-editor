@@ -98,7 +98,7 @@ export const scenarios: Scenario[] = [
   {
     id: 'knowledge',
     title: 'Knowledge base',
-    description: 'Long-form docs with headings, tables, and code samples.',
+    description: 'Long-form docs with headings, tables, and code samples. This surface also shows comment threads, tracked changes, and a shared caret. The host app stores the threads and broadcasts the HTML.',
     features: KNOWLEDGE_BASE_EDITOR_FEATURES,
     placeholder: 'Start writing an article…',
     showBindingsEditor: false,
