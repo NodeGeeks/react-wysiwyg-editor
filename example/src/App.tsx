@@ -14,7 +14,7 @@ import TextContent from '@cloudscape-design/components/text-content';
 import '@cloudscape-design/global-styles/index.css';
 import { useMemo, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { WysiwygEditor, type Bindings } from '../../src';
+import { WysiwygEditor, type Bindings, type CommentThread } from '../../src';
 import '../../src/styles.css';
 import './App.css';
 import DomPlayground from './pages/DomPlayground';
@@ -52,10 +52,15 @@ function setBindingPath(bindings: Bindings, path: string, nextValue: string): Bi
   return clone;
 }
 
+const reviewer = { id: 'sam', name: 'Sam Chen', color: '#0972d3' };
+
 function ScenarioPanel({ scenario }: { scenario: Scenario }) {
   const [content, setContent] = useState(scenario.initialContent);
   const [bindings, setBindings] = useState<Bindings>(scenario.bindings);
+  const [threads, setThreads] = useState<CommentThread[]>([]);
+  const [tracking, setTracking] = useState(false);
   const flat = useMemo(() => flattenBindings(bindings), [bindings]);
+  const shared = scenario.id === 'knowledge';
 
   return (
     <SpaceBetween size="l">
@@ -80,6 +85,50 @@ function ScenarioPanel({ scenario }: { scenario: Scenario }) {
             placeholder={scenario.placeholder}
             minHeight={240}
             ariaLabel={`${scenario.title} editor`}
+            comments={shared ? {
+              threads,
+              currentUser: reviewer,
+              onCreate: (draft) => setThreads((current) => [
+                ...current,
+                {
+                  id: draft.id,
+                  quote: draft.quote,
+                  resolved: false,
+                  messages: [{
+                    id: `${draft.id}-1`,
+                    authorId: reviewer.id,
+                    body: draft.body,
+                    createdAt: new Date().toISOString(),
+                  }],
+                },
+              ]),
+              onReply: (threadId, message) => setThreads((current) => current.map((thread) => (
+                thread.id === threadId
+                  ? {
+                    ...thread,
+                    messages: [...thread.messages, {
+                      id: message.id,
+                      authorId: reviewer.id,
+                      body: message.body,
+                      createdAt: new Date().toISOString(),
+                    }],
+                  }
+                  : thread
+              ))),
+              onResolve: (threadId, resolved) => setThreads((current) => current.map((thread) => (
+                thread.id === threadId ? { ...thread, resolved } : thread
+              ))),
+              onDelete: (threadId) => setThreads((current) => current.filter((thread) => thread.id !== threadId)),
+            } : undefined}
+            trackChanges={shared ? {
+              enabled: tracking,
+              currentUser: reviewer,
+              onToggle: setTracking,
+            } : undefined}
+            collaboration={shared ? {
+              user: reviewer,
+              peers: [{ user: { id: 'alex', name: 'Alex Rivera', color: '#6b4fbb' }, offset: 12 }],
+            } : undefined}
           />
         </FormField>
 

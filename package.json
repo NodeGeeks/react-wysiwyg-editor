@@ -1,7 +1,7 @@
 {
   "name": "nodegeeks-react-wysiwyg-editor",
-  "version": "0.6.0",
-  "description": "React rich-text editor for tickets, CRM, and knowledge base: formatting, code blocks, checklists, merge fields, and mentions.",
+  "version": "0.7.0",
+  "description": "React rich-text editor for tickets, CRM, and knowledge base: formatting, code blocks, checklists, merge fields, mentions, comments, and tracked changes.",
   "main": "dist/index.cjs",
   "module": "dist/index.esm.js",
   "types": "dist/index.d.ts",
@@ -46,6 +46,8 @@
     "code-highlight",
     "checklist",
     "mentions",
+    "markdown",
+    "comments",
     "templates",
     "data-binding",
     "knowledge-base"
