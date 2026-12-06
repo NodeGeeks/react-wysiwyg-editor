@@ -588,3 +588,90 @@
 }
 
 .wysiwyg-status.is-over { color: #d91515; }
+
+.wysiwyg-review {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 10px;
+  background: transparent;
+  font-size: 13px;
+}
+
+.wysiwyg-review button,
+.wysiwyg-review input {
+  border: 0;
+  background: transparent;
+  color: var(--wysiwyg-text);
+  font: inherit;
+}
+
+.wysiwyg-review button {
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.wysiwyg-review button:hover,
+.wysiwyg-review button.is-on {
+  background: var(--wysiwyg-control-hover);
+}
+
+.wysiwyg-review button:disabled { color: var(--wysiwyg-muted); }
+
+.wysiwyg-review input {
+  min-width: 160px;
+  padding: 2px 4px;
+}
+
+.wysiwyg-review__change,
+.wysiwyg-review__presence {
+  color: var(--wysiwyg-muted);
+  font-size: 12px;
+}
+
+.wysiwyg-review__threads { display: flex; gap: 4px; flex-wrap: wrap; }
+
+.wysiwyg-review__panel {
+  flex-basis: 100%;
+  padding: 6px 0 2px;
+  font-size: 13px;
+}
+
+.wysiwyg-review__panel p { margin: 0 0 4px; }
+
+.nodegeeks-react-wysiwyg-editor .wysiwyg-comment {
+  background: #fff3bf;
+  border-bottom: 2px solid #f5c518;
+}
+
+.nodegeeks-react-wysiwyg-editor ins.wysiwyg-change {
+  background: #e7f6e7;
+  text-decoration: none;
+}
+
+.nodegeeks-react-wysiwyg-editor del.wysiwyg-change {
+  background: #fde8e8;
+  text-decoration: line-through;
+}
+
+.wysiwyg-caret {
+  position: absolute;
+  width: 2px;
+  height: 1.1em;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.wysiwyg-caret::after {
+  content: attr(data-name);
+  position: absolute;
+  top: -1.1em;
+  left: 0;
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 1.1em;
+  color: #fff;
+  background: inherit;
+  white-space: nowrap;
+}

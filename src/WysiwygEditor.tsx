@@ -45,8 +45,26 @@ import {
 import { bindingChipHtml, applyBindingsToElement, processBindings } from "./utils/bindings";
 import { collectOutline, countDocument, DocumentStats, focusOutlineItem, OutlineItem } from "./utils/documentStats";
 import { deleteMarkerBeforeCaret, getTextBeforeCaret, positionInContainer } from "./utils/editorDom";
+import { ReviewBar } from "./components/ReviewBar";
+import {
+    CollaborationAdapter,
+    CommentAdapter,
+    TrackChangesAdapter,
+} from "./types/collaboration";
+import { createCommentId, findCommentMark, wrapSelectionAsComment } from "./utils/comments";
 import { findTextMatches, replaceAllMatches, replaceMatch, selectMatch, TextMatch } from "./utils/findReplace";
+import { looksLikeMarkdown, markdownToHtml } from "./utils/markdown";
 import { normalizePastedHtml } from "./utils/pasteHtml";
+import { rectAtOffset } from "./utils/presence";
+import {
+    acceptChange,
+    findChange,
+    insertTrackedCharacter,
+    readChange,
+    rejectChange,
+    trackBackwardDelete,
+    trackForwardDelete,
+} from "./utils/trackChanges";
 import {
     applyCodeBlockLanguage,
     CODE_BLOCK_CLASS,
@@ -61,6 +79,19 @@ import { sanitizeHtml } from "./utils/sanitizeHtml";
 
 export type { Template };
 export type { EditorFeatures, MentionOption, VariableOption } from "./types/EditorFeatures";
+export type {
+    CollaborationAdapter,
+    CollaboratorPresence,
+    CommentAdapter,
+    CommentDraft,
+    CommentMessage,
+    CommentReply,
+    CommentThread,
+    EditorUser,
+    PresenceSnapshot,
+    TrackChangesAdapter,
+    TrackedChange,
+} from "./types/collaboration";
 export type { CodeLanguage } from "./utils/codeLanguages";
 export {
     DEFAULT_EDITOR_FEATURES,
@@ -82,6 +113,15 @@ export interface WysiwygEditorProps {
     mentions?: MentionOption[];
     /** Soft word limit. The count turns red after this many words. */
     wordLimit?: number;
+    /** Host-owned comment threads. The editor stores only the anchor id in the HTML. */
+    comments?: CommentAdapter;
+    /** Suggestion mode. Insertions and deletions stay in the HTML the host already saves. */
+    trackChanges?: TrackChangesAdapter;
+    /**
+     * Live editing hook. The host broadcasts `onDocument` and paints other people
+     * by passing `peers`. Applying a remote document means setting `content`.
+     */
+    collaboration?: CollaborationAdapter;
     /** Toggle toolbar capabilities per product surface */
     features?: EditorFeatures;
     debug?: boolean;
@@ -154,6 +194,9 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     variables = [],
     mentions = [],
     wordLimit,
+    comments,
+    trackChanges,
+    collaboration,
     features,
     debug = false,
     placeholder,
@@ -200,6 +243,13 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     const [findReplacement, setFindReplacement] = React.useState("");
     const [findIndex, setFindIndex] = React.useState(0);
     const [findCount, setFindCount] = React.useState(0);
+    const [canComment, setCanComment] = React.useState(false);
+    const [activeCommentId, setActiveCommentId] = React.useState<string | null>(null);
+    const [activeChangeId, setActiveChangeId] = React.useState<string | null>(null);
+    const [remoteCarets, setRemoteCarets] = React.useState<Array<{ id: string; name: string; color: string; top: number; left: number }>>([]);
+    const lastPresenceRef = React.useRef<{ offset: number; length: number } | null>(null);
+    const pastePlainRef = React.useRef(false);
+    const commentRangeRef = React.useRef<Range | null>(null);
     const tablePopoverRef = React.useRef<HTMLDivElement>(null);
     const linkTargetRef = React.useRef<HTMLAnchorElement | null>(null);
     const imageTargetRef = React.useRef<HTMLImageElement | null>(null);
@@ -350,6 +400,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         queueMicrotask(() => {
             isInternalUpdate.current = false;
         });
+        collaboration?.onDocument?.(newContent);
     };
 
     const handleChange = (event: React.FormEvent<HTMLDivElement>) => {
@@ -385,13 +436,17 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             return;
         }
 
-        let html = clipboard.getData("text/html");
+        const plainPaste = pastePlainRef.current;
+        pastePlainRef.current = false;
+        let html = plainPaste ? "" : clipboard.getData("text/html");
         if (!html) {
             const text = clipboard.getData("text/plain");
-            html = text
-                .split(/\r\n|\r|\n/)
-                .map((line) => (line.trim() ? `<p>${line}</p>` : "<p><br></p>"))
-                .join("");
+            html = looksLikeMarkdown(text)
+                ? markdownToHtml(text)
+                : text
+                    .split(/\r\n|\r|\n/)
+                    .map((line) => (line.trim() ? `<p>${line}</p>` : "<p><br></p>"))
+                    .join("");
         } else {
             html = normalizePastedHtml(html);
         }
@@ -423,6 +478,11 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     };
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "v") {
+            pastePlainRef.current = true;
+        } else if (event.key !== "Shift" && event.key !== "Control" && event.key !== "Meta") {
+            pastePlainRef.current = false;
+        }
         if (!editable || !editorRef.current) return;
         const selection = window.getSelection();
         const pre = selection ? findCodeBlock(selection.anchorNode, editorRef.current) : null;
@@ -489,12 +549,8 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             }
         }
 
-        if (!resolvedFeatures.shortcuts || event.metaKey || event.ctrlKey || event.altKey) return;
-
-        const before = getTextBeforeCaret(editorRef.current);
-        if (!before) return;
-
-        if (event.key === "`" && isCodeFencePrefix(before.text) && resolvedFeatures.codeBlock) {
+        const before = resolvedFeatures.shortcuts ? getTextBeforeCaret(editorRef.current) : null;
+        if (before && event.key === "`" && isCodeFencePrefix(before.text) && resolvedFeatures.codeBlock) {
             event.preventDefault();
             insertCodeFence(editorRef.current);
             publishContent(editorRef.current.innerHTML);
@@ -502,17 +558,42 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             return;
         }
 
-        if (event.key !== " ") return;
-        const shortcut = matchTypingShortcut(before.text);
-        if (!shortcut) return;
-        if (shortcut.action.type === "heading" && !resolvedFeatures.headings) return;
-        if ((shortcut.action.type === "bullet" || shortcut.action.type === "ordered") && !resolvedFeatures.lists) return;
-        if (shortcut.action.type === "checklist" && !resolvedFeatures.checklist) return;
-        if (shortcut.action.type === "quote" && !resolvedFeatures.blockquote) return;
-        event.preventDefault();
-        applyShortcut(shortcut.action, shortcut.marker);
-        normalizeChecklist(editorRef.current);
-        publishContent(editorRef.current.innerHTML);
+        if (before && event.key === " " && !event.metaKey && !event.ctrlKey && !event.altKey) {
+            const shortcut = matchTypingShortcut(before.text);
+            const allowed = shortcut && (
+                (shortcut.action.type === "heading" && resolvedFeatures.headings)
+                || ((shortcut.action.type === "bullet" || shortcut.action.type === "ordered") && resolvedFeatures.lists)
+                || (shortcut.action.type === "checklist" && resolvedFeatures.checklist)
+                || (shortcut.action.type === "quote" && resolvedFeatures.blockquote)
+            );
+            if (shortcut && allowed) {
+                event.preventDefault();
+                applyShortcut(shortcut.action, shortcut.marker);
+                normalizeChecklist(editorRef.current);
+                publishContent(editorRef.current.innerHTML);
+                return;
+            }
+        }
+
+        if (trackChanges?.enabled && !event.metaKey && !event.ctrlKey && !event.altKey) {
+            const editor = editorRef.current;
+            const user = trackChanges.currentUser;
+            if (event.key === "Backspace") {
+                event.preventDefault();
+                if (trackBackwardDelete(editor, user)) publishContent(editor.innerHTML);
+                return;
+            }
+            if (event.key === "Delete") {
+                event.preventDefault();
+                if (trackForwardDelete(editor, user)) publishContent(editor.innerHTML);
+                return;
+            }
+            if (event.key.length === 1) {
+                event.preventDefault();
+                insertTrackedCharacter(event.key, user);
+                publishContent(editor.innerHTML);
+            }
+        }
     };
 
     const execCommand = (command: string, value: string | boolean | number = false) => {
@@ -981,6 +1062,59 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             setTableUi((current) => (current ? null : current));
         }
 
+        if (comments) {
+            const mark = inside ? findCommentMark(anchor, editor) : null;
+            setActiveCommentId(mark?.dataset.commentId || null);
+            const canMark = Boolean(inside && selection && selection.rangeCount > 0 && !selection.isCollapsed && selection.toString().trim());
+            if (canMark && selection) {
+                commentRangeRef.current = selection.getRangeAt(0).cloneRange();
+                setCanComment(true);
+            } else if (!document.activeElement?.closest(".wysiwyg-review")) {
+                commentRangeRef.current = null;
+                setCanComment(false);
+            }
+        }
+
+        if (trackChanges) {
+            const change = inside ? findChange(anchor, editor) : null;
+            setActiveChangeId(change?.dataset.changeId || null);
+        }
+
+        if (collaboration?.onPresence && inside && selection && selection.rangeCount > 0) {
+            const range = selection.getRangeAt(0);
+            const start = document.createRange();
+            start.selectNodeContents(editor);
+            start.setEnd(range.startContainer, range.startOffset);
+            const offset = start.toString().length;
+            const length = selection.isCollapsed ? 0 : selection.toString().length;
+            const previous = lastPresenceRef.current;
+            if (!previous || previous.offset !== offset || previous.length !== length) {
+                lastPresenceRef.current = { offset, length };
+                collaboration.onPresence({ offset, length });
+            }
+        }
+
+        if (collaboration?.peers && container) {
+            const bounds = container.getBoundingClientRect();
+            const nextCarets = collaboration.peers.flatMap((peer) => {
+                if (peer.offset === null) return [];
+                const rect = rectAtOffset(editor, peer.offset);
+                if (!rect) return [];
+                return [{
+                    id: peer.user.id,
+                    name: peer.user.name,
+                    color: peer.user.color || "#0972d3",
+                    top: rect.top - bounds.top,
+                    left: rect.left - bounds.left,
+                }];
+            });
+            setRemoteCarets((current) => (
+                current.length === nextCarets.length && current.every((caret, index) =>
+                    caret.id === nextCarets[index].id && Math.abs(caret.top - nextCarets[index].top) < 1
+                ) ? current : nextCarets
+            ));
+        }
+
         if (!resolvedFeatures.shortcuts || !inside || !selection?.isCollapsed) {
             setSlash((current) => (current ? null : current));
             setMention((current) => (current ? null : current));
@@ -1024,6 +1158,42 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             setMention((current) => (current ? null : current));
         }
     };
+
+    const handleAddComment = (body: string) => {
+        if (!comments || !editorRef.current) return;
+        const id = createCommentId();
+        const draft = wrapSelectionAsComment(id, commentRangeRef.current);
+        commentRangeRef.current = null;
+        if (!draft) return;
+        comments.onCreate?.({ ...draft, body });
+        publishContent(editorRef.current.innerHTML);
+        setActiveCommentId(id);
+    };
+
+    const handleAcceptActiveChange = () => {
+        if (!editorRef.current || !activeChangeId) return;
+        const element = editorRef.current.querySelector(`[data-change-id="${activeChangeId}"]`);
+        if (!(element instanceof HTMLElement)) return;
+        const change = acceptChange(element);
+        if (change) trackChanges?.onAccept?.(change);
+        publishContent(editorRef.current.innerHTML);
+        setActiveChangeId(null);
+    };
+
+    const handleRejectActiveChange = () => {
+        if (!editorRef.current || !activeChangeId) return;
+        const element = editorRef.current.querySelector(`[data-change-id="${activeChangeId}"]`);
+        if (!(element instanceof HTMLElement)) return;
+        const change = rejectChange(element);
+        if (change) trackChanges?.onReject?.(change);
+        publishContent(editorRef.current.innerHTML);
+        setActiveChangeId(null);
+    };
+
+    const activeChangeElement = activeChangeId && editorRef.current
+        ? editorRef.current.querySelector(`[data-change-id="${activeChangeId}"]`)
+        : null;
+    const activeChange = activeChangeElement instanceof HTMLElement ? readChange(activeChangeElement) : null;
 
     const containerClass = [
         "wysiwyg-container",
@@ -1102,6 +1272,26 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
                         onReplace={handleReplace}
                         onReplaceAll={handleReplaceAll}
                         onClose={() => setFindOpen(false)}
+                    />
+                ) : null}
+                {(comments || trackChanges || collaboration) && editable ? (
+                    <ReviewBar
+                        canComment={Boolean(comments) && canComment}
+                        threads={comments?.threads || []}
+                        activeThreadId={activeCommentId}
+                        onComment={handleAddComment}
+                        onReply={(threadId, body) => comments?.onReply?.(threadId, { id: createCommentId(), body })}
+                        onResolve={(threadId, resolved) => comments?.onResolve?.(threadId, resolved)}
+                        onDelete={(threadId) => comments?.onDelete?.(threadId)}
+                        onSelectThread={setActiveCommentId}
+                        tracking={trackChanges ? trackChanges.enabled : null}
+                        onToggleTracking={trackChanges?.onToggle}
+                        activeChangeLabel={activeChange
+                            ? `${activeChange.kind === "insert" ? "Inserted" : "Deleted"} by ${activeChange.authorId}`
+                            : null}
+                        onAcceptChange={handleAcceptActiveChange}
+                        onRejectChange={handleRejectActiveChange}
+                        collaboratorName={collaboration?.user.name}
                     />
                 ) : null}
                 <div
@@ -1225,6 +1415,14 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
                 {tableUi ? (
                     <TableEditBar top={tableUi.top} left={tableUi.left} onAction={handleTableAction} />
                 ) : null}
+                {remoteCarets.map((caret) => (
+                    <span
+                        key={caret.id}
+                        className="wysiwyg-caret"
+                        style={{ top: caret.top, left: caret.left, background: caret.color }}
+                        data-name={caret.name}
+                    />
+                ))}
                 {debug ? <DebugPanel selectionState={selectionState} /> : null}
             </div>
             {resolvedFeatures.outline ? (

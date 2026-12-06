@@ -6,6 +6,20 @@ export type { ModernEditorProps } from "./ModernWysiwygEditor";
 
 export type { Template } from "./types/Template";
 export type { EditorFeatures, MentionOption, VariableOption } from "./types/EditorFeatures";
+export type {
+    CollaborationAdapter,
+    CollaboratorPresence,
+    CommentAdapter,
+    CommentDraft,
+    CommentMessage,
+    CommentReply,
+    CommentThread,
+    EditorUser,
+    PresenceSnapshot,
+    TrackChangesAdapter,
+    TrackedChange,
+} from "./types/collaboration";
+export { looksLikeMarkdown, markdownToHtml, htmlToMarkdown } from "./utils/markdown";
 export {
     DEFAULT_EDITOR_FEATURES,
     TICKET_EDITOR_FEATURES,

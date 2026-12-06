@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0
+
+- Comment anchors (`data-comment-id`) with a host `comments` adapter for create, reply, resolve, and delete. Thread text stays in the host.
+- Track changes: while enabled, typing writes `<ins>` and delete writes `<del>` into the HTML the host already saves. Accept and reject update that HTML and notify the host.
+- Live editing hook: `collaboration.onDocument` and `onPresence` for the host to broadcast, plus `peers` painted as carets. The host applies a remote document through `content`.
+- Markdown in and out: `markdownToHtml`, `htmlToMarkdown`, and plain-text paste that is obviously Markdown
+- Word paste keeps numbered and nested lists, titles, text inside `o:p`, and drawing images. Shift+paste stays plain text.
+
 ## 0.6.0
 
 - Checklists, highlight color, and clear formatting
