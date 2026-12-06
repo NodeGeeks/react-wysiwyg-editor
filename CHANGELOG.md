@@ -10,6 +10,7 @@
 - Table editing: rows, columns, header row, merge, and split
 - Link and image popovers, including alt text and image width
 - Callouts (note, warning, tip), a heading outline, and a word count with an optional limit
+- Public docs for props, presets, shortcuts, saved HTML, and package exports (`README.md` ships with the npm package)
 
 ## 0.5.2
 

@@ -1,26 +1,28 @@
 # Editor demo (Cloudscape)
 
-Interactive demo for `nodegeeks-react-wysiwyg-editor`, styled with [Cloudscape Design System](https://cloudscape.design/).
+Interactive demo for `nodegeeks-react-wysiwyg-editor`, styled with the [Cloudscape Design System](https://cloudscape.design/).
+
+The editor source is imported from `../src`, so this app shows the current repository rather than the last version published to npm.
 
 ## Scenarios
 
-- **Ticket reply** — compact support composer
-- **CRM / sales email** — templates + live merge fields
-- **Knowledge base** — headings, tables, code blocks
-- **Task / ops notes** — minimal toolbar
-- **Web builder block** — content blocks with variables
+- **Ticket reply.** Compact composer: formatting, lists, checklists, links, images, quotes, code blocks, templates, and `@` mentions.
+- **CRM / sales email.** Merge-field chips, templates, mentions, and a 180-word soft limit.
+- **Knowledge base.** Headings, outline, checklist, warning callout, code block with a language control, and an editable table.
+- **Task / ops notes.** Bold, italic, lists, links, and checklists.
+- **Web builder block.** Full article tools plus merge fields for a landing-page block.
 
 ## Local
 
 ```bash
-# from repo root
+# from the repository root
 npm install
 cd example
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173
+Open http://localhost:5173. If that port is taken, Vite prints the next one.
 
 ## Production build
 
@@ -29,4 +31,4 @@ cd example
 VITE_BASE_PATH=/react-wysiwyg-editor/ npm run build
 ```
 
-GitHub Pages is published from this app via `.github/workflows/pages.yml`.
+`.github/workflows/pages.yml` runs that build and deploys it. In the repository settings, set Pages to GitHub Actions. The site is then https://nodegeeks.github.io/react-wysiwyg-editor/.

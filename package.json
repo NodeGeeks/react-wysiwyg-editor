@@ -1,7 +1,7 @@
 {
   "name": "nodegeeks-react-wysiwyg-editor",
   "version": "0.6.0",
-  "description": "Advanced WYSIWYG editor with data binding support for React applications",
+  "description": "React rich-text editor for tickets, CRM, and knowledge base: formatting, code blocks, checklists, merge fields, and mentions.",
   "main": "dist/index.cjs",
   "module": "dist/index.esm.js",
   "types": "dist/index.d.ts",
@@ -21,7 +21,8 @@
   "files": [
     "dist",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "rollup -c && tsc -p tsconfig.build.json",
@@ -41,9 +42,13 @@
     "wysiwyg",
     "editor",
     "rich-text",
-    "data-binding",
+    "contenteditable",
+    "code-highlight",
+    "checklist",
+    "mentions",
     "templates",
-    "contenteditable"
+    "data-binding",
+    "knowledge-base"
   ],
   "author": "NodeGeeks",
   "license": "MIT",

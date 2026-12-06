@@ -1,30 +1,17 @@
 # React WYSIWYG Editor
 
-A feature-rich WYSIWYG editor for React with text formatting, templates, nested data bindings, and per-surface feature presets — designed to embed cleanly in Cloudscape apps (tickets, CRM, knowledge base, tasks, ops, web builder).
+A React rich-text editor for product surfaces such as ticket replies, CRM email, knowledge-base articles, task notes, and web-builder blocks. It ships formatting, code blocks, checklists, callouts, merge fields, and mentions, with a feature flag for each toolbar control.
 
 [![CI](https://github.com/NodeGeeks/react-wysiwyg-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/NodeGeeks/react-wysiwyg-editor/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/nodegeeks-react-wysiwyg-editor.svg)](https://www.npmjs.com/package/nodegeeks-react-wysiwyg-editor)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-**Live demo:** after Pages is enabled, https://nodegeeks.github.io/react-wysiwyg-editor/  
-**Local demo:** `npm run demo:dev` (Cloudscape multi-scenario app in `/example`)
+**Repository:** https://github.com/NodeGeeks/react-wysiwyg-editor  
+**Changelog:** [CHANGELOG.md](./CHANGELOG.md)  
+**Live demo:** https://nodegeeks.github.io/react-wysiwyg-editor/ after GitHub Pages is set to deploy from the Actions workflow  
+**Local demo:** `npm run demo:dev`
 
-## Features
-
-- Rich text editing (bold, italic, underline, strikethrough, headings, lists, alignment, highlight, clear formatting)
-- Checklists, callouts, link and image popovers, and table editing (rows, columns, header, merge)
-- Typing shortcuts and a `/` insert menu, plus find and replace
-- Code blocks with an inline language menu + Prism.js syntax highlighting (MIT)
-- Paste from Google Docs and Word keeps headings, lists, tables, and emphasis
-- Template support with live `{{path.to.value}}` chips
-- `@` mentions and merge-field chips
-- Heading outline and word count
-- Per-surface `features` presets (ticket, CRM, knowledge base, notes)
-- Cloudscape-friendly CSS variables (`--wysiwyg-*`)
-- Undo / redo history
-- HTML paste sanitization
-- TypeScript types included
-- Accessible `contenteditable` surface (`role="textbox"`)
+The current source is **0.6.0**. The copy on npm stays at the last version you publish.
 
 ## Installation
 
@@ -32,10 +19,14 @@ A feature-rich WYSIWYG editor for React with text formatting, templates, nested 
 npm install nodegeeks-react-wysiwyg-editor
 ```
 
+Peer dependencies: `react` and `react-dom` 16.8, 17, 18, or 19.
+
 ```tsx
 import { WysiwygEditor } from "nodegeeks-react-wysiwyg-editor";
 import "nodegeeks-react-wysiwyg-editor/styles.css";
 ```
+
+Import the stylesheet once. Checklists, callouts, chips, code blocks, and the toolbar read those classes. Without it, the editor still edits HTML, and the saved markup loses its appearance.
 
 ## Usage
 
@@ -47,92 +38,232 @@ const [content, setContent] = useState("<p>Hello World!</p>");
 <WysiwygEditor content={content} setContent={setContent} />
 ```
 
-### Cloudscape product surfaces
+`content` is an HTML string. `setContent` runs on each edit with the sanitized HTML currently in the editor.
+
+### Ticket reply
 
 ```tsx
 import {
   WysiwygEditor,
   TICKET_EDITOR_FEATURES,
-  CRM_EDITOR_FEATURES,
-  KNOWLEDGE_BASE_EDITOR_FEATURES,
-  NOTES_EDITOR_FEATURES,
 } from "nodegeeks-react-wysiwyg-editor";
-import FormField from "@cloudscape-design/components/form-field";
 
-<FormField label="Reply">
-  <WysiwygEditor
-    content={content}
-    setContent={setContent}
-    features={TICKET_EDITOR_FEATURES}
-    placeholder="Write a reply…"
-    minHeight={180}
-    variant="borderless"
-  />
-</FormField>
+<WysiwygEditor
+  content={content}
+  setContent={setContent}
+  features={TICKET_EDITOR_FEATURES}
+  placeholder="Write a reply…"
+  minHeight={180}
+  variant="borderless"
+  ariaLabel="Ticket reply"
+/>
 ```
 
-### CRM email with merge fields
+`variant="borderless"` drops the outer border when the editor sits inside a Cloudscape `FormField` or another bordered container.
+
+### CRM email with merge fields and a word limit
 
 ```tsx
 <WysiwygEditor
   content={content}
   setContent={setContent}
   features={CRM_EDITOR_FEATURES}
-  templates={templates}
-  bindings={bindings}
+  wordLimit={180}
+  templates={[
+    {
+      name: "Intro",
+      content: "<p>Hi {{contact.firstName}},</p><p>I saw {{contact.company}} is hiring.</p>",
+    },
+  ]}
+  bindings={{ contact: { firstName: "Jordan", company: "Northwind" } }}
   variables={[
     { label: "First name", path: "contact.firstName" },
     { label: "Company", path: "contact.company" },
   ]}
+  mentions={[
+    { id: "jordan", label: "Jordan Lee", kind: "person" },
+    { id: "tck-1842", label: "TCK-1842", kind: "ticket" },
+  ]}
 />
 ```
 
-### Theming (Cloudscape-aligned defaults)
+`{{contact.firstName}}` in templates and typed text becomes a chip. The chip shows the binding value when `bindings` has one, and the raw `{{path}}` when it does not. Updating `bindings` refreshes every chip in place. The variables menu inserts the same chip at the caret. Backspace deletes the whole chip.
 
-Override CSS variables in your app:
+Type `@` to filter `mentions`. A mention is stored as its own chip (`data-mention-id`, `data-mention-kind`). Kinds are `"person"`, `"ticket"`, and `"article"`.
 
-```css
-:root {
-  --wysiwyg-border-focus: #0972d3;
-  --wysiwyg-toolbar-bg: #f2f3f3;
-  --wysiwyg-font: "Amazon Ember", "Helvetica Neue", Roboto, Arial, sans-serif;
-}
+`wordLimit` is a soft cap. The footer stays plain under the limit and turns red after it. Nothing blocks typing.
+
+### Knowledge base
+
+```tsx
+import { KNOWLEDGE_BASE_EDITOR_FEATURES } from "nodegeeks-react-wysiwyg-editor";
+
+<WysiwygEditor
+  content={content}
+  setContent={setContent}
+  features={KNOWLEDGE_BASE_EDITOR_FEATURES}
+  minHeight={360}
+/>
 ```
+
+This preset keeps headings, tables, code blocks, callouts, the outline, and the word count. It turns merge fields off.
+
+## Typing
+
+These run when the marker is the entire text of the current block and you press Space:
+
+| Type this | Result |
+|-----------|--------|
+| `# `, `## `, `### ` | Heading 1, 2, or 3 |
+| `- ` or `* ` | Bullet list |
+| `1. ` | Numbered list |
+| `[] `, `[ ] `, or `- [ ] ` | Checklist |
+| `> ` | Quote |
+
+A line that is exactly three backticks becomes a code block. `/` at the start of a block opens the insert menu (headings, lists, checklist, quote, code, table, callouts, divider, image, variable). The menu only lists commands the current `features` allow.
+
+| Shortcut | Action |
+|----------|--------|
+| Ctrl or Cmd + F | Find and replace |
+| Ctrl or Cmd + \ | Clear formatting |
+| Backspace before a chip | Delete that chip |
+
+Find and replace matches case-insensitively and can replace the current match or every match.
 
 ## Props
 
 | Prop | Type | Description |
 |------|------|-------------|
 | `content` | `string` | HTML content |
-| `setContent` | `(html: string) => void` | Change handler |
-| `bindings` | `Record<string, unknown>` | Values for `{{path}}` tokens |
-| `templates` | `Template[]` | Named HTML templates |
-| `variables` | `VariableOption[]` | Insertable merge fields |
-| `mentions` | `MentionOption[]` | People, tickets, or articles offered from `@` |
+| `setContent` | `(html: string) => void` | Called with the editor HTML after each edit |
+| `bindings` | `Record<string, unknown>` | Values for `{{path.to.value}}` chips |
+| `templates` | `Template[]` | `{ name, content }` snippets. The menu is hidden when this is empty |
+| `variables` | `VariableOption[]` | `{ label, path, description? }` merge fields |
+| `mentions` | `MentionOption[]` | `{ id, label, kind? }` options for `@` |
 | `wordLimit` | `number` | Soft word limit shown next to the count |
-| `features` | `EditorFeatures` | Toolbar capability flags |
-| `placeholder` | `string` | Empty-state hint |
-| `minHeight` / `maxHeight` | `number \| string` | Editor sizing |
-| `readOnly` / `disabled` | `boolean` | Lock editing |
-| `variant` | `"default" \| "borderless"` | Useful inside Cloudscape FormField |
-| `className` / `toolbarClassName` | `string` | Styling hooks |
+| `features` | `EditorFeatures` | Flags below. Omitted flags use the default |
+| `placeholder` | `string` | Shown while the document is empty |
+| `minHeight` / `maxHeight` | `number \| string` | Editor body size. Numbers are pixels |
+| `readOnly` / `disabled` | `boolean` | Lock editing. `disabled` also dims the control |
+| `variant` | `"default" \| "borderless"` | Outer chrome |
+| `className` / `toolbarClassName` | `string` | Extra classes on the container and toolbar |
+| `ariaLabel` | `string` | Accessible name. Default `"Rich text editor"` |
 | `onBlur` / `onFocus` | `() => void` | Form integration |
-| `debug` | `boolean` | Selection debug panel |
+| `debug` | `boolean` | Shows a selection debug panel |
 
-### Feature presets
+`Template`, `VariableOption`, `MentionOption`, and `EditorFeatures` are exported types.
 
-- `TICKET_EDITOR_FEATURES`
-- `CRM_EDITOR_FEATURES`
-- `KNOWLEDGE_BASE_EDITOR_FEATURES`
-- `NOTES_EDITOR_FEATURES`
-- `DEFAULT_EDITOR_FEATURES`
+## Feature flags
 
-### Code blocks
+Every flag defaults to `true`. `resolveFeatures(partial)` copies `DEFAULT_EDITOR_FEATURES` and overlays `partial`.
 
-Insert a code block from the toolbar. Click inside it to show a compact language menu (Plain text, JavaScript, TypeScript, Python, SQL, Bash, …). Highlighting uses [Prism.js](https://prismjs.com/) (MIT). The language is stored as `data-language` on the `<pre>` for consumers.
+| Flag | What it controls |
+|------|------------------|
+| `bold`, `italic`, `underline`, `strikethrough` | Inline formatting |
+| `headings` | Paragraph / heading menu, and `# ` shortcuts |
+| `fontSize`, `fontFamily`, `color` | Font menus and text color |
+| `highlight` | Background color |
+| `clearFormatting` | Remove inline formatting |
+| `alignment` | Left, center, right |
+| `lists`, `indent` | Bullets, numbers, indent, outdent |
+| `checklist` | Checkbox lists |
+| `link`, `image` | Link and image popovers |
+| `table` | Insert a table, and the row / column bar while the caret is in one |
+| `blockquote`, `codeBlock`, `horizontalRule`, `callout` | Quote, code block, divider, note / warning / tip |
+| `shortcuts` | The Space shortcuts and the `/` menu |
+| `findReplace` | Find and replace |
+| `outline` | Heading outline beside the editor |
+| `wordCount` | Word and character footer |
+| `undo` | Undo and redo |
+| `templates` | Template menu. Also requires a non-empty `templates` array |
+| `variables` | Merge-field menu. Also requires a non-empty `variables` array |
+
+### Presets
+
+`TICKET_EDITOR_FEATURES` is a reply composer. It keeps inline formatting, lists, checklists, links, images, quotes, code blocks, templates, highlight, clear formatting, and shortcuts. It turns off headings, alignment, tables, fonts, text color, indent, horizontal rules, variables, find and replace, callouts, the outline, and the word count.
+
+`CRM_EDITOR_FEATURES` starts from the default and turns off the outline and callouts. Pair it with `wordLimit` for a soft email length.
+
+`KNOWLEDGE_BASE_EDITOR_FEATURES` starts from the default and turns off merge-field variables.
+
+`NOTES_EDITOR_FEATURES` keeps bold, italic, lists, links, undo, checklists, clear formatting, and shortcuts.
+
+`DEFAULT_EDITOR_FEATURES` enables every flag.
+
+## Saved HTML
+
+The editor stores structural HTML, not a private document format. Render it later with the same stylesheet, inside an element that has `class="nodegeeks-react-wysiwyg-editor"`, or the checklist, callout, chip, and code-block rules will not apply.
+
+```html
+<ul class="wysiwyg-checklist">
+  <li data-checked="false">Declare the incident channel</li>
+  <li data-checked="true">Page the commander</li>
+</ul>
+
+<div class="wysiwyg-callout" data-callout="warning">
+  <p>Declare the incident before changing production.</p>
+</div>
+
+<pre class="wysiwyg-code-block" data-language="python">
+  <code class="language-python">print("hello")</code>
+</pre>
+
+<span class="template-binding wysiwyg-chip" data-binding="contact.firstName" contenteditable="false">Jordan</span>
+<span class="wysiwyg-chip wysiwyg-mention" data-mention-id="alex" data-mention-kind="person" contenteditable="false">@Alex Rivera</span>
+```
+
+`data-checked` is `"true"` or `"false"`. `data-callout` is `"note"`, `"warning"`, or `"tip"`. `data-language` is a Prism id such as `python` or `plaintext`. The language list is the exported `CODE_LANGUAGES` array: Plain text, Bash, C, C++, C#, CSS, Go, HTML, Java, JavaScript, JSON, Kotlin, PHP, Python, Ruby, Rust, SQL, Swift, TypeScript, XML, and YAML.
+
+Images keep `src`, `alt`, and `width`. Links keep `href`. Tables keep `colspan` and `rowspan`.
+
+Highlighting inside the live editor is applied for you. For saved HTML rendered somewhere else, call `highlightAllCodeBlocks(container)` after the markup is in the document.
+
+## Exports
 
 ```tsx
-import { CODE_LANGUAGES, createCodeBlockHtml } from "nodegeeks-react-wysiwyg-editor";
+import {
+  WysiwygEditor,
+  ModernEditorComponent,
+  DEFAULT_EDITOR_FEATURES,
+  TICKET_EDITOR_FEATURES,
+  CRM_EDITOR_FEATURES,
+  KNOWLEDGE_BASE_EDITOR_FEATURES,
+  NOTES_EDITOR_FEATURES,
+  resolveFeatures,
+  sanitizeHtml,
+  processBindings,
+  applyBindingsToElement,
+  resolveBinding,
+  CODE_LANGUAGES,
+  DEFAULT_CODE_LANGUAGE,
+  createCodeBlockHtml,
+  highlightAllCodeBlocks,
+  applyCodeBlockLanguage,
+  normalizeCodeLanguage,
+} from "nodegeeks-react-wysiwyg-editor";
+```
+
+`ModernEditorComponent` edits the DOM directly and is experimental. `WysiwygEditor` is the supported editor. It uses `document.execCommand` for common formatting commands.
+
+`sanitizeHtml` is the same cleaner the editor runs on paste and on inserted HTML. It drops `script`, `style`, `iframe`, `object`, `embed`, and related tags, blocks unsafe URLs and CSS, and keeps the markup described above.
+
+## Theming
+
+Defaults line up with Cloudscape (Ember-like font stack, `#0972d3` focus, `#7d8998` borders). Override the variables on any ancestor:
+
+```css
+:root {
+  --wysiwyg-border: #7d8998;
+  --wysiwyg-border-focus: #0972d3;
+  --wysiwyg-focus-ring: rgba(9, 114, 211, 0.35);
+  --wysiwyg-bg: #ffffff;
+  --wysiwyg-toolbar-bg: #f2f3f3;
+  --wysiwyg-text: #0f141a;
+  --wysiwyg-muted: #5f6b7a;
+  --wysiwyg-font: "Amazon Ember", "Helvetica Neue", Roboto, Arial, sans-serif;
+  --wysiwyg-binding-bg: #f2f8fd;
+  --wysiwyg-code-bg: #f4f4f4;
+}
 ```
 
 ## Demo
@@ -142,11 +273,13 @@ npm install
 cd example && npm install && npm run dev
 ```
 
-The demo includes Cloudscape tabs for ticket reply, CRM email, knowledge base, task notes, and a web-builder block. Playgrounds for e2e remain at `/wysiwyg-editor` and `/dom-editor`.
+Open http://localhost:5173. The Cloudscape demo has tabs for a ticket reply, a CRM email, a knowledge-base article, task notes, and a web-builder block. Existing end-to-end playgrounds stay at `/wysiwyg-editor` and `/dom-editor`.
+
+GitHub Pages builds this app with `VITE_BASE_PATH=/react-wysiwyg-editor/` from `.github/workflows/pages.yml`. In the repository settings, set Pages to deploy from GitHub Actions.
 
 ## Security
 
-Pasted and programmatic HTML is sanitized before insertion. Treat editor output as untrusted when rendering elsewhere.
+Treat saved HTML as untrusted when you render it outside the editor. Run it through `sanitizeHtml` again if anything else can write that string. The cleaner removes executable tags and blocks `javascript:` URLs and unsafe CSS.
 
 ## Development
 
@@ -157,14 +290,10 @@ npm run build
 npm run demo:dev
 ```
 
-## Note on `execCommand`
+`npm publish` runs `prepublishOnly`, which is lint, test, and build. The published tarball contains `dist/`, `README.md`, `CHANGELOG.md`, and `LICENSE`. Entry points are `dist/index.cjs` (CommonJS), `dist/index.esm.js` (ESM), `dist/index.d.ts`, and `dist/styles.css`.
 
-The primary `WysiwygEditor` still uses `document.execCommand` for common rich-text actions. `ModernEditorComponent` explores direct DOM editing and remains experimental.
+Node 16 or newer. The package is MIT, © NodeGeeks.
 
 ## Credits
 
-Icons from [Tabler Icons](https://tabler.io/).
-
-## License
-
-MIT © NodeGeeks — see [LICENSE](./LICENSE).
+Toolbar icons are from [Tabler Icons](https://tabler.io/). Code highlighting uses [Prism.js](https://prismjs.com/) (MIT).
