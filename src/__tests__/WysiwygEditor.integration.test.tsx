@@ -278,11 +278,21 @@ describe("WysiwygEditor Integration Tests", () => {
     // ─── Color Picker ─────────────────────────────────────────────────
 
     describe("Color Picker", () => {
-        it("executes foreColor command when color is changed", () => {
+        it("applies text color when the picker closes, not while it is dragged", () => {
             renderEditor({ content: "Test" });
             const colorInput = screen.getByTitle("Text Color");
+            fireEvent.input(colorInput, { target: { value: "#00ff00" } });
+            expect(document.execCommand).not.toHaveBeenCalledWith("foreColor", false, "#00ff00");
             fireEvent.change(colorInput, { target: { value: "#ff0000" } });
             expect(document.execCommand).toHaveBeenCalledWith("foreColor", false, "#ff0000");
+            expect(document.execCommand).toHaveBeenCalledTimes(1);
+        });
+
+        it("applies highlight from the H button without a color picker", () => {
+            renderEditor({ content: "Test" });
+            expect(screen.queryByTestId("highlight-input")).toBeNull();
+            fireEvent.click(screen.getByTitle("Highlight"));
+            expect(document.execCommand).toHaveBeenCalledWith("hiliteColor", false, "#fff3a3");
         });
     });
 

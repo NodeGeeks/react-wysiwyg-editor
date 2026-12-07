@@ -6,6 +6,42 @@ import { TableStyles } from "../types/TableStyles";
 import { Template } from "../types/Template";
 import { TablePopover } from "./TablePopover";
 
+interface ColorPickerProps {
+    value: string;
+    title: string;
+    testId: string;
+    onPreview: (color: string) => void;
+    onCommit: (color: string) => void;
+}
+
+/** The swatch opens the picker. Dragging only updates the swatch; the color is applied when the picker closes. */
+const ColorPicker: React.FC<ColorPickerProps> = ({ value, title, testId, onPreview, onCommit }) => {
+    const commitRef = React.useRef(onCommit);
+    commitRef.current = onCommit;
+    const inputRef = React.useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        const node = inputRef.current;
+        if (!node) return undefined;
+        const commit = () => commitRef.current(node.value);
+        node.addEventListener("change", commit);
+        return () => node.removeEventListener("change", commit);
+    }, []);
+
+    return (
+        <label className="wysiwyg-color__swatch" style={{ background: value }}>
+            <input
+                ref={inputRef}
+                data-testid={testId}
+                type="color"
+                value={value}
+                title={title}
+                onInput={(event) => onPreview(event.currentTarget.value)}
+            />
+        </label>
+    );
+};
+
 interface ToolbarProps {
     onBold: () => void;
     onItalic: () => void;
@@ -117,8 +153,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     variables,
     className,
 }) => {
-    const [highlightedTextColor, setHighlightedTextColor] = React.useState("black");
-    const [highlightColor, setHighlightColor] = React.useState("#fff3a3");
+    const [highlightedTextColor, setHighlightedTextColor] = React.useState("#000000");
+    const highlightColor = "#fff3a3";
     const [showTemplateSelector, setShowTemplateSelector] = React.useState(false);
     const [showVariableSelector, setShowVariableSelector] = React.useState(false);
     const templateSelectorRef = React.useRef<HTMLDivElement>(null);
@@ -224,73 +260,38 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             {showInsert && (
                 <div className="toolbar-group">
                     {features.color && (
-                        <div style={{ position: "relative", display: "inline-block" }}>
+                        <div className="wysiwyg-color">
                             <button
                                 type="button"
-                                style={{
-                                    background: "transparent",
-                                    border: "none",
-                                    borderBottom: `4px solid ${highlightedTextColor}`,
-                                    padding: "10px 14px",
-                                    position: "relative",
-                                }}
+                                title="Apply text color"
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={() => onColor(highlightedTextColor)}
                             >
                                 A
-                                <input
-                                    data-testid="color-input"
-                                    type="color"
-                                    onChange={(e) => {
-                                        setHighlightedTextColor(e.target.value);
-                                        onColor(e.target.value);
-                                    }}
-                                    title="Text Color"
-                                    style={{
-                                        position: "absolute",
-                                        left: 0,
-                                        top: 0,
-                                        width: "100%",
-                                        height: "100%",
-                                        opacity: 0,
-                                        cursor: "pointer",
-                                    }}
-                                />
                             </button>
+                            <ColorPicker
+                                value={highlightedTextColor}
+                                title="Text Color"
+                                testId="color-input"
+                                onPreview={setHighlightedTextColor}
+                                onCommit={(color) => {
+                                    setHighlightedTextColor(color);
+                                    onColor(color);
+                                }}
+                            />
                         </div>
                     )}
                     {features.highlight && (
-                        <div style={{ position: "relative", display: "inline-block" }}>
-                            <button
-                                type="button"
-                                title="Highlight"
-                                style={{
-                                    background: "transparent",
-                                    border: "none",
-                                    borderBottom: `4px solid ${highlightColor}`,
-                                    padding: "10px 14px",
-                                    position: "relative",
-                                }}
-                            >
-                                H
-                                <input
-                                    data-testid="highlight-input"
-                                    type="color"
-                                    onChange={(e) => {
-                                        setHighlightColor(e.target.value);
-                                        onHighlight(e.target.value);
-                                    }}
-                                    title="Highlight"
-                                    style={{
-                                        position: "absolute",
-                                        left: 0,
-                                        top: 0,
-                                        width: "100%",
-                                        height: "100%",
-                                        opacity: 0,
-                                        cursor: "pointer",
-                                    }}
-                                />
-                            </button>
-                        </div>
+                        <button
+                            type="button"
+                            title="Highlight"
+                            className="wysiwyg-highlight"
+                            style={{ borderBottomColor: highlightColor }}
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => onHighlight(highlightColor)}
+                        >
+                            H
+                        </button>
                     )}
                     {features.clearFormatting && (
                         <button type="button" onClick={onClearFormatting} title="Clear formatting">{toolbarIcons.clear}</button>
