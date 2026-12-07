@@ -1,3 +1,4 @@
+import { toggleBlockquote } from "./blockquote";
 import { createCodeBlockElement, placeCaretInCodeBlock } from "./codeHighlight";
 import { deleteMarkerBeforeCaret, escapeHtml } from "./editorDom";
 
@@ -234,7 +235,11 @@ export function applyShortcut(action: ShortcutAction, marker: string): void {
         return;
     }
     if (action.type === "quote") {
-        document.execCommand("formatBlock", false, "blockquote");
+        const anchor = window.getSelection()?.anchorNode;
+        const root = anchor instanceof Element
+            ? anchor.closest(".nodegeeks-react-wysiwyg-editor")
+            : anchor?.parentElement?.closest(".nodegeeks-react-wysiwyg-editor");
+        if (root instanceof HTMLElement) toggleBlockquote(root);
         return;
     }
     if (action.type === "checklist") {

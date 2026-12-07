@@ -11,7 +11,7 @@ A React rich-text editor for product surfaces such as ticket replies, CRM email,
 **Live demo:** https://nodegeeks.github.io/react-wysiwyg-editor/ after GitHub Pages is set to deploy from the Actions workflow  
 **Local demo:** `npm run demo:dev`
 
-The current source is **0.8.0**. The copy on npm stays at the last version you publish.
+The current source is **0.8.1**. The copy on npm stays at the last version you publish.
 
 ## Installation
 
@@ -119,6 +119,8 @@ These run when the marker is the entire text of the current block and you press 
 | `1. ` | Numbered list |
 | `[] `, `[ ] `, or `- [ ] ` | Checklist |
 | `> ` | Quote |
+
+Inside a quote, Shift+Enter adds another line and Enter ends the quote. Backspace at the start of the quote removes it. The quote button does the same toggle, and it will not place a quote inside a code block.
 
 A line that is exactly three backticks becomes a code block. `/` at the start of a block opens the insert menu (headings, lists, checklist, quote, code, table, callouts, divider, image, variable). The menu only lists commands the current `features` allow.
 

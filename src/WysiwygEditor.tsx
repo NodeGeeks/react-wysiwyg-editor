@@ -54,6 +54,7 @@ import {
 import { createCommentId, findCommentMark, wrapSelectionAsComment } from "./utils/comments";
 import { findTextMatches, replaceAllMatches, replaceMatch, selectMatch, TextMatch } from "./utils/findReplace";
 import { UploadTarget } from "./types/upload";
+import { exitBlockquote, extendBlockquote, toggleBlockquote, unwrapBlockquoteOnBackspace } from "./utils/blockquote";
 import { looksLikeMarkdown, markdownToHtml } from "./utils/markdown";
 import { filesFromList, htmlCarriesDocument, uploadAccept, uploadFile } from "./utils/uploadFile";
 import { normalizePastedHtml } from "./utils/pasteHtml";
@@ -503,10 +504,29 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             pastePlainRef.current = false;
         }
         if (!editable || !editorRef.current) return;
+        const editor = editorRef.current;
+        const quoteKey = (): boolean => {
+            const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
+            if (!plain) return false;
+            if (event.key === "Enter") {
+                const handled = event.shiftKey ? extendBlockquote(editor) : exitBlockquote(editor);
+                if (!handled) return false;
+                event.preventDefault();
+                publishContent(editor.innerHTML);
+                return true;
+            }
+            if (event.key === "Backspace" && !event.shiftKey && unwrapBlockquoteOnBackspace(editor)) {
+                event.preventDefault();
+                publishContent(editor.innerHTML);
+                return true;
+            }
+            return false;
+        };
         const selection = window.getSelection();
-        const pre = selection ? findCodeBlock(selection.anchorNode, editorRef.current) : null;
+        const pre = selection ? findCodeBlock(selection.anchorNode, editor) : null;
 
         if (pre) {
+            if (quoteKey()) return;
             if (event.key === "Enter") {
                 event.preventDefault();
                 document.execCommand("insertText", false, "\n");
@@ -567,6 +587,8 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
                 return;
             }
         }
+
+        if (quoteKey()) return;
 
         const before = resolvedFeatures.shortcuts ? getTextBeforeCaret(editorRef.current) : null;
         if (before && event.key === "`" && isCodeFencePrefix(before.text) && resolvedFeatures.codeBlock) {
@@ -805,7 +827,11 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     const handleIndent = () => execCommand("indent");
     const handleOutdent = () => execCommand("outdent");
     const handleFontFamily = (font: string) => execCommand("fontName", font);
-    const handleBlockquote = () => execCommand("formatBlock", "blockquote");
+    const handleBlockquote = () => {
+        if (!editorRef.current || !editable) return;
+        toggleBlockquote(editorRef.current);
+        publishContent(editorRef.current.innerHTML);
+    };
     const handleCodeBlock = () => {
         if (!editorRef.current || !editable) return;
         editorRef.current.focus();
@@ -871,7 +897,10 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         else if (id === "bullet") execCommand("insertUnorderedList");
         else if (id === "numbered") execCommand("insertOrderedList");
         else if (id === "checklist") handleChecklist();
-        else if (id === "quote") execCommand("formatBlock", "blockquote");
+        else if (id === "quote") {
+            toggleBlockquote(editorRef.current);
+            publishContent(editorRef.current.innerHTML);
+        }
         else if (id === "code") handleCodeBlock();
         else if (id === "table") {
             insertHtmlAtCaret("<table><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></table>");
