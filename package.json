@@ -1,6 +1,6 @@
 {
   "name": "nodegeeks-react-wysiwyg-editor",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "React rich-text editor for tickets, CRM, and knowledge base: formatting, code blocks, checklists, merge fields, mentions, comments, and tracked changes.",
   "main": "dist/index.cjs",
   "module": "dist/index.esm.js",

@@ -538,6 +538,17 @@
   padding: 0 6px;
 }
 
+.wysiwyg-popover__error,
+.wysiwyg-upload-status {
+  flex-basis: 100%;
+  color: #d91515;
+  font-size: 12px;
+}
+
+.wysiwyg-upload-status {
+  padding: 0 12px 6px;
+}
+
 .wysiwyg-find {
   display: flex;
   flex-wrap: wrap;

@@ -190,6 +190,60 @@ describe("WysiwygEditor Integration Tests", () => {
             );
         });
 
+        it("posts a chosen file to the assigned upload endpoint", async () => {
+            const fetchMock = jest.fn().mockResolvedValue({
+                ok: true,
+                status: 201,
+                headers: { get: () => null },
+                text: async () => JSON.stringify({ data: { url: "https://cdn.example/shot.png" } }),
+            });
+            const originalFetch = global.fetch;
+            const originalForm = global.FormData;
+            class MemoryForm {
+                private pairs: Array<[string, FormDataEntryValue]> = [];
+                append(key: string, value: FormDataEntryValue): void {
+                    this.pairs.push([key, value]);
+                }
+                get(key: string): FormDataEntryValue | null {
+                    return this.pairs.find(([name]) => name === key)?.[1] ?? null;
+                }
+            }
+            global.fetch = fetchMock as unknown as typeof fetch;
+            global.FormData = MemoryForm as unknown as typeof FormData;
+            try {
+                renderEditor({
+                    content: "Test",
+                    upload: {
+                        endpoint: "https://uploads.example/images",
+                        field: "image",
+                        headers: { Authorization: "Bearer t" },
+                    },
+                });
+                fireEvent.click(screen.getByTitle("Add Image"));
+                const file = new File(["png"], "shot.png", { type: "image/png" });
+                fireEvent.change(screen.getByLabelText("Upload file"), { target: { files: [file] } });
+                await waitFor(() => {
+                    expect(document.execCommand).toHaveBeenCalledWith(
+                        "insertHTML",
+                        false,
+                        expect.stringContaining("https://cdn.example/shot.png")
+                    );
+                });
+                expect(fetchMock).toHaveBeenCalledWith(
+                    "https://uploads.example/images",
+                    expect.objectContaining({
+                        method: "POST",
+                        headers: { Authorization: "Bearer t" },
+                    })
+                );
+                const body = fetchMock.mock.calls[0][1].body as FormData;
+                expect(body.get("image")).toBe(file);
+            } finally {
+                global.fetch = originalFetch;
+                global.FormData = originalForm;
+            }
+        });
+
         it("does not insert image when the popover is closed", () => {
             renderEditor({ content: "Test" });
             fireEvent.click(screen.getByTitle("Add Image"));

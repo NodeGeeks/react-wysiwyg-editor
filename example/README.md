@@ -8,7 +8,7 @@ The editor source is imported from `../src`, so this app shows the current repos
 
 - **Ticket reply.** Compact composer: formatting, lists, checklists, links, images, quotes, code blocks, templates, and `@` mentions.
 - **CRM / sales email.** Merge-field chips, templates, mentions, and a 180-word soft limit.
-- **Knowledge base.** Headings, outline, checklist, warning callout, code block with a language control, and an editable table. The demo keeps comment threads, a track-changes toggle, and one shared caret in memory so the host hooks are visible.
+- **Knowledge base.** Headings, outline, checklist, warning callout, code block with a language control, and an editable table. The demo keeps comment threads, a track-changes toggle, one shared caret, and an upload hook in memory. Point `upload.endpoint` at your own API in production.
 - **Task / ops notes.** Bold, italic, lists, links, and checklists.
 - **Web builder block.** Full article tools plus merge fields for a landing-page block.
 

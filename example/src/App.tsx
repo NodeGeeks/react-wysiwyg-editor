@@ -85,6 +85,7 @@ function ScenarioPanel({ scenario }: { scenario: Scenario }) {
             placeholder={scenario.placeholder}
             minHeight={240}
             ariaLabel={`${scenario.title} editor`}
+            upload={scenario.features.image === false ? undefined : async (file) => URL.createObjectURL(file)}
             comments={shared ? {
               threads,
               currentUser: reviewer,

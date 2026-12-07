@@ -53,7 +53,9 @@ import {
 } from "./types/collaboration";
 import { createCommentId, findCommentMark, wrapSelectionAsComment } from "./utils/comments";
 import { findTextMatches, replaceAllMatches, replaceMatch, selectMatch, TextMatch } from "./utils/findReplace";
+import { UploadTarget } from "./types/upload";
 import { looksLikeMarkdown, markdownToHtml } from "./utils/markdown";
+import { filesFromList, htmlCarriesDocument, uploadAccept, uploadFile } from "./utils/uploadFile";
 import { normalizePastedHtml } from "./utils/pasteHtml";
 import { rectAtOffset } from "./utils/presence";
 import {
@@ -92,6 +94,7 @@ export type {
     TrackChangesAdapter,
     TrackedChange,
 } from "./types/collaboration";
+export type { UploadEndpoint, UploadTarget } from "./types/upload";
 export type { CodeLanguage } from "./utils/codeLanguages";
 export {
     DEFAULT_EDITOR_FEATURES,
@@ -122,6 +125,11 @@ export interface WysiwygEditorProps {
      * by passing `peers`. Applying a remote document means setting `content`.
      */
     collaboration?: CollaborationAdapter;
+    /**
+     * Where dropped, pasted, and chosen files are sent.
+     * Pass your endpoint URL, `{ endpoint, field, headers }`, or a function that returns the public URL.
+     */
+    upload?: UploadTarget;
     /** Toggle toolbar capabilities per product surface */
     features?: EditorFeatures;
     debug?: boolean;
@@ -197,6 +205,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     comments,
     trackChanges,
     collaboration,
+    upload,
     features,
     debug = false,
     placeholder,
@@ -247,6 +256,8 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     const [activeCommentId, setActiveCommentId] = React.useState<string | null>(null);
     const [activeChangeId, setActiveChangeId] = React.useState<string | null>(null);
     const [remoteCarets, setRemoteCarets] = React.useState<Array<{ id: string; name: string; color: string; top: number; left: number }>>([]);
+    const [uploading, setUploading] = React.useState(false);
+    const [uploadError, setUploadError] = React.useState<string | null>(null);
     const lastPresenceRef = React.useRef<{ offset: number; length: number } | null>(null);
     const pastePlainRef = React.useRef(false);
     const commentRangeRef = React.useRef<Range | null>(null);
@@ -434,6 +445,14 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             rehighlightActiveCodeBlock(inCode);
             if (editorRef.current) publishContent(editorRef.current.innerHTML);
             return;
+        }
+
+        if (upload) {
+            const files = filesFromList(clipboard.files);
+            if (files.length > 0 && !htmlCarriesDocument(clipboard.getData("text/html"))) {
+                void insertUploadedFiles(files);
+                return;
+            }
         }
 
         const plainPaste = pastePlainRef.current;
@@ -708,6 +727,34 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         const pos = positionInContainer(containerRef.current, rect);
         imageTargetRef.current = null;
         setImageUi({ mode: "create", src: "", alt: "", width: "", ...pos });
+    };
+
+    const insertUploadedFiles = async (files: File[]) => {
+        if (!upload || !editorRef.current || files.length === 0) return;
+        rememberRange();
+        setUploading(true);
+        setUploadError(null);
+        try {
+            for (const file of files) {
+                const url = await uploadFile(upload, file);
+                const name = file.name.replace(/[<>"]/g, "");
+                const quotedUrl = url.replace(/"/g, "");
+                const markup = file.type.startsWith("image/")
+                    ? `<img src="${quotedUrl}" alt="${name}" />`
+                    : `<a href="${quotedUrl}">${name}</a>`;
+                const html = sanitizeHtml(markup);
+                if (!html.trim()) throw new Error("Upload returned a URL the editor cannot use");
+                placeSavedCaret();
+                document.execCommand("insertHTML", false, html);
+                rememberRange();
+            }
+            publishContent(editorRef.current.innerHTML);
+            setImageUi(null);
+        } catch (error) {
+            setUploadError(error instanceof Error ? error.message : "Upload failed");
+        } finally {
+            setUploading(false);
+        }
     };
 
     const applyImage = (next: { src: string; alt: string; width: string }) => {
@@ -1294,12 +1341,27 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
                         collaboratorName={collaboration?.user.name}
                     />
                 ) : null}
+                {uploadError && !imageUi ? (
+                    <div className="wysiwyg-upload-status" role="alert">{uploadError}</div>
+                ) : null}
                 <div
                     ref={editorRef}
                     className={`nodegeeks-react-wysiwyg-editor${placeholder && isEmpty ? " is-empty" : ""}`}
                     contentEditable={editable}
                     onInput={handleChange}
                     onPaste={handlePaste}
+                    onDragOver={(event) => {
+                        if (!upload || !event.dataTransfer.types.includes("Files")) return;
+                        event.preventDefault();
+                        rememberRange();
+                    }}
+                    onDrop={(event) => {
+                        if (!upload) return;
+                        const files = filesFromList(event.dataTransfer.files);
+                        if (files.length === 0) return;
+                        event.preventDefault();
+                        void insertUploadedFiles(files);
+                    }}
                     onKeyDown={handleKeyDown}
                     onBlur={onBlur}
                     onFocus={onFocus}
@@ -1409,7 +1471,14 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
                         alt={imageUi.alt}
                         width={imageUi.width}
                         onApply={applyImage}
-                        onClose={() => setImageUi(null)}
+                        onClose={() => {
+                            setUploadError(null);
+                            setImageUi(null);
+                        }}
+                        onPickFile={upload ? (file) => { void insertUploadedFiles([file]); } : undefined}
+                        accept={uploadAccept(upload)}
+                        uploading={uploading}
+                        uploadError={uploadError}
                     />
                 ) : null}
                 {tableUi ? (
