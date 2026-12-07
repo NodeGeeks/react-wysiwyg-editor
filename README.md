@@ -11,7 +11,7 @@ A React rich-text editor for product surfaces such as ticket replies, CRM email,
 **Live demo:** https://nodegeeks.github.io/react-wysiwyg-editor/ after GitHub Pages is set to deploy from the Actions workflow  
 **Local demo:** `npm run demo:dev`
 
-The current source is **0.7.0**. The copy on npm stays at the last version you publish.
+The current source is **0.8.0**. The copy on npm stays at the last version you publish.
 
 ## Installation
 
@@ -144,6 +144,7 @@ Find and replace matches case-insensitively and can replace the current match or
 | `comments` | `CommentAdapter` | Host-owned threads. The editor stores only `data-comment-id` |
 | `trackChanges` | `TrackChangesAdapter` | Suggestion mode. Insertions and deletions stay in the saved HTML |
 | `collaboration` | `CollaborationAdapter` | Local HTML and caret snapshots out, remote carets in |
+| `upload` | `UploadTarget` | Endpoint, `{ endpoint, field, headers }`, or `(file) => url`. The host stores the file |
 | `features` | `EditorFeatures` | Flags below. Omitted flags use the default |
 | `placeholder` | `string` | Shown while the document is empty |
 | `minHeight` / `maxHeight` | `number \| string` | Editor body size. Numbers are pixels |
@@ -257,6 +258,24 @@ The editor does not store threads or sync documents. Pass adapters and keep the 
 
 `onDocument` fires for local edits. A remote document comes back through `content`. `peers[].offset` is a character offset; `null` hides that caret. Conflict handling stays in the host.
 
+## Upload
+
+Assign the endpoint that should receive files. The editor POSTs `multipart/form-data` and inserts the URL your API returns. It does not keep the file.
+
+```tsx
+<WysiwygEditor
+  content={html}
+  setContent={setHtml}
+  upload={{
+    endpoint: "/api/uploads",
+    field: "file",
+    headers: () => ({ Authorization: `Bearer ${token}` }),
+  }}
+/>
+```
+
+`upload` can also be the URL string, or `async (file) => url` when the request is not a plain POST. A successful response is JSON with `url`, `src`, or `href` (including `data.url` and `file.url`), a plain-text URL, or a `Location` header. Pass `readUrl` when the payload uses another shape. Images are inserted as `<img>`. Other files become links. Dropping a file, pasting a screenshot, and the Upload button in the image popover all use this endpoint. A paste that is a real document keeps its HTML.
+
 Paste of plain text that is obviously Markdown (a heading, a fence, a task list, a table, or a list of at least two items) becomes HTML. One line such as `- item` stays a paragraph. Shift+paste is always plain text. `markdownToHtml` and `htmlToMarkdown` are exported for the same conversion outside the editor. Insertions are kept as text. Deletions become `~~struck~~`.
 
 ## Exports
@@ -284,6 +303,8 @@ import {
   markdownToHtml,
   htmlToMarkdown,
   looksLikeMarkdown,
+  uploadFile,
+  readUploadUrl,
 } from "nodegeeks-react-wysiwyg-editor";
 ```
 

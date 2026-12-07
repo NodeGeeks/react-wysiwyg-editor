@@ -20,6 +20,8 @@ export type {
     TrackedChange,
 } from "./types/collaboration";
 export { looksLikeMarkdown, markdownToHtml, htmlToMarkdown } from "./utils/markdown";
+export type { UploadEndpoint, UploadTarget } from "./types/upload";
+export { readUploadUrl, uploadFile } from "./utils/uploadFile";
 export {
     DEFAULT_EDITOR_FEATURES,
     TICKET_EDITOR_FEATURES,

@@ -9,6 +9,11 @@ interface ImagePopoverProps {
     width: string;
     onApply: (next: { src: string; alt: string; width: string }) => void;
     onClose: () => void;
+    /** Present when the host assigned an upload endpoint. */
+    onPickFile?: (file: File) => void;
+    accept?: string;
+    uploading?: boolean;
+    uploadError?: string | null;
 }
 
 const WIDTHS = [
@@ -26,7 +31,12 @@ export const ImagePopover: React.FC<ImagePopoverProps> = ({
     width,
     onApply,
     onClose,
+    onPickFile,
+    accept = "image/*",
+    uploading = false,
+    uploadError,
 }) => {
+    const fileRef = React.useRef<HTMLInputElement>(null);
     const [draft, setDraft] = React.useState({ src, alt, width });
 
     React.useEffect(() => {
@@ -54,6 +64,26 @@ export const ImagePopover: React.FC<ImagePopoverProps> = ({
                     placeholder="Image URL"
                 />
             ) : null}
+            {onPickFile ? (
+                <>
+                    <button type="button" disabled={uploading} onClick={() => fileRef.current?.click()}>
+                        {uploading ? "Uploading…" : "Upload"}
+                    </button>
+                    <input
+                        ref={fileRef}
+                        type="file"
+                        accept={accept}
+                        hidden
+                        aria-label="Upload file"
+                        onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            event.target.value = "";
+                            if (file) onPickFile(file);
+                        }}
+                    />
+                </>
+            ) : null}
+            {uploadError ? <span className="wysiwyg-popover__error" role="alert">{uploadError}</span> : null}
             <input
                 value={draft.alt}
                 onChange={(event) => setDraft((current) => ({ ...current, alt: event.target.value }))}
