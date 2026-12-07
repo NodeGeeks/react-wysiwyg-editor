@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- Blockquotes toggle off instead of nesting. Shift+Enter stays in the quote, Enter ends it, and Backspace at the start removes it. A quote is no longer inserted inside a code block.
+
 ## 0.8.0
 
 - `upload` sends dropped, pasted, and chosen files to an endpoint the host assigns. Pass a URL, `{ endpoint, field, headers }`, or a function that returns the public URL. Images become `<img>`. Other files become links. The editor does not store the file.
