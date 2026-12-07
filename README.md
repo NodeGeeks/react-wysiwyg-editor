@@ -11,7 +11,7 @@ A React rich-text editor for product surfaces such as ticket replies, CRM email,
 **Live demo:** https://nodegeeks.github.io/react-wysiwyg-editor/ after GitHub Pages is set to deploy from the Actions workflow  
 **Local demo:** `npm run demo:dev`
 
-The current source is **0.8.1**. The copy on npm stays at the last version you publish.
+The current source is **0.8.2**. The copy on npm stays at the last version you publish.
 
 ## Installation
 

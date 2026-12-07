@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2
+
+- The text-color picker applies once, when it closes, instead of recording every drag step for undo. Highlight (H) applies the highlight directly. The color swatch is the click target and is slightly taller.
+
 ## 0.8.1
 
 - Blockquotes toggle off instead of nesting. Shift+Enter stays in the quote, Enter ends it, and Backspace at the start removes it. A quote is no longer inserted inside a code block.
