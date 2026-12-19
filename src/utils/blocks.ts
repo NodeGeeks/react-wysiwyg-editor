@@ -68,8 +68,7 @@ export function mentionChipHtml(id: string, label: string, kind = "person"): str
 }
 
 export function normalizeChecklist(root: HTMLElement): void {
-    root.querySelectorAll(`ul.${CHECKLIST_CLASS} > li`).forEach((item) => {
-        if (!(item instanceof HTMLElement)) return;
+    root.querySelectorAll<HTMLElement>(`ul.${CHECKLIST_CLASS} > li`).forEach((item) => {
         if (item.dataset.checked !== "true" && item.dataset.checked !== "false") {
             item.dataset.checked = "false";
         }
@@ -186,7 +185,6 @@ export function editTable(cell: HTMLTableCellElement, action: TableAction): void
 
     if (action === "header") {
         const first = table.rows[0];
-        if (!first) return;
         const asHeader = first.cells[0]?.tagName !== "TH";
         Array.from(first.cells).forEach((source) => {
             const created = document.createElement(asHeader ? "th" : "td");

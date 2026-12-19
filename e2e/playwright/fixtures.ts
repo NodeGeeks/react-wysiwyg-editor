@@ -8,7 +8,11 @@ const coverageDir = path.resolve("coverage/e2e-raw");
 async function dumpCoverage(page: Page, id: string): Promise<void> {
     if (!coverageEnabled || page.isClosed()) return;
     try {
-        const coverage = await page.evaluate(() => (window as unknown as { __coverage__?: unknown }).__coverage__);
+        const coverage = await page.evaluate(async () => {
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+            return (window as unknown as { __coverage__?: unknown }).__coverage__;
+        });
         if (!coverage) return;
         fs.mkdirSync(coverageDir, { recursive: true });
         const safe = id.replace(/[^a-zA-Z0-9._-]+/g, "_");

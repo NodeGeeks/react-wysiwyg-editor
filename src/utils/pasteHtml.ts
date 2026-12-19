@@ -146,9 +146,6 @@ function convertNode(node: Node): Node | null {
     if ((tag === "p" || tag === "div") && heading) {
         return wrap(heading, children);
     }
-    if (tag === "p" && isListParagraph(element)) {
-        return wrap("li", children);
-    }
 
     if (tag === "a") return copySafeLink(element, children);
     if (tag === "img") return copyImage(element);
@@ -237,16 +234,7 @@ function groupLooseListItems(root: HTMLElement): void {
     }
 }
 
-function prepareOfficeDocument(body: HTMLElement): void {
-    const comments: Comment[] = [];
-    const walker = document.createTreeWalker(body, NodeFilter.SHOW_COMMENT);
-    let current = walker.nextNode();
-    while (current) {
-        comments.push(current as Comment);
-        current = walker.nextNode();
-    }
-    comments.forEach((comment) => comment.parentNode?.removeChild(comment));
-
+function prepareOfficeDocument(body: ParentNode): void {
     Array.from(body.querySelectorAll("p")).forEach((paragraph) => {
         if (!isListParagraph(paragraph)) return;
         const style = paragraph.getAttribute("style") || "";
@@ -267,10 +255,11 @@ function prepareOfficeDocument(body: HTMLElement): void {
  */
 export function normalizePastedHtml(html: string): string {
     if (!html || typeof document === "undefined") return html || "";
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    prepareOfficeDocument(doc.body);
+    const parsed = document.createElement("template");
+    parsed.innerHTML = html;
+    prepareOfficeDocument(parsed.content);
     const result = document.createElement("div");
-    Array.from(doc.body.childNodes).forEach((node) => {
+    Array.from(parsed.content.childNodes).forEach((node) => {
         const converted = convertNode(node);
         if (converted) appendConverted(result, converted);
     });

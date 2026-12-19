@@ -2,8 +2,7 @@ import { UploadEndpoint, UploadTarget } from "../types/upload";
 
 const URL_KEYS = ["url", "src", "href", "location"];
 
-function endpointConfig(target: UploadTarget): UploadEndpoint | null {
-    if (typeof target === "function") return null;
+function endpointConfig(target: Exclude<UploadTarget, (file: File) => Promise<string>>): UploadEndpoint {
     if (typeof target === "string") return { endpoint: target };
     return target;
 }
@@ -32,7 +31,7 @@ export async function readUploadUrl(response: Response): Promise<string> {
     const text = await response.text();
     const trimmed = text.trim();
     let parsed: unknown = null;
-    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    if (trimmed.startsWith("{") || trimmed.startsWith("[") || trimmed.startsWith("\"")) {
         try {
             parsed = JSON.parse(trimmed) as unknown;
         } catch {

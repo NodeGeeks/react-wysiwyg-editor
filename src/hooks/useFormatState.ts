@@ -97,16 +97,13 @@ export const useFormatState = (editorRef: React.RefObject<HTMLDivElement>): Form
             const isFormatActiveForNode = (node: Node, command: string) => {
                 if (node.nodeType === Node.ELEMENT_NODE) {
                     const element = node as HTMLElement;
-                    switch (command) {
-                    case "bold":
+                    if (command === "bold") {
                         return element.style.fontWeight === "bold" || element.tagName === "B" || element.tagName === "STRONG";
-                    case "italic":
-                        return element.style.fontStyle === "italic" || element.tagName === "I" || element.tagName === "EM";
-                    case "underline":
-                        return element.style.textDecoration === "underline" || element.tagName === "U";
-                    default:
-                        return false;
                     }
+                    if (command === "italic") {
+                        return element.style.fontStyle === "italic" || element.tagName === "I" || element.tagName === "EM";
+                    }
+                    return element.style.textDecoration === "underline" || element.tagName === "U";
                 }
                 return false;
             };

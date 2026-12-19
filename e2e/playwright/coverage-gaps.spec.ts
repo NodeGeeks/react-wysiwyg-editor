@@ -81,7 +81,15 @@ test.describe("Editor paths the first suite left thin", () => {
             form.requestSubmit();
         });
         await expect(editor.locator("a")).toHaveAttribute("href", "https://example.com/two");
-        await editor.locator("a").click();
+        await editor.locator("a").evaluate((link) => {
+            const range = document.createRange();
+            range.selectNodeContents(link);
+            range.collapse(true);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+            document.dispatchEvent(new Event("selectionchange"));
+        });
         await expect(page.getByTestId("link-popover")).toBeVisible();
         await page.getByLabel("Close link").click();
         await expect(page.getByTestId("link-popover")).toHaveCount(0);

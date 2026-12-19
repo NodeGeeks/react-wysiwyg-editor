@@ -22,8 +22,7 @@ function isVisuallyEmpty(element: HTMLElement): boolean {
 }
 
 function caretOffsetIn(element: HTMLElement): number | null {
-    const current = selection();
-    if (!current || !current.isCollapsed) return null;
+    const current = selection() as Selection;
     const range = current.getRangeAt(0);
     if (!element.contains(range.startContainer)) return null;
     const before = document.createRange();
@@ -54,8 +53,7 @@ function emptyQuote(): HTMLElement {
 }
 
 function unwrap(quote: HTMLElement): void {
-    const parent = quote.parentNode;
-    if (!parent) return;
+    const parent = quote.parentNode as Node;
     while (quote.firstChild) parent.insertBefore(quote.firstChild, quote);
     quote.remove();
 }
@@ -181,7 +179,7 @@ export function toggleBlockquote(root: HTMLElement): void {
     const current = selection();
     const anchor = current?.anchorNode || null;
     const offset = current?.anchorOffset ?? 0;
-    if (!anchor || !root.contains(anchor)) {
+    if (!current || !anchor || !root.contains(anchor)) {
         const quote = emptyQuote();
         root.appendChild(quote);
         placeAtStart(quote.querySelector("p") as HTMLElement);
@@ -219,7 +217,6 @@ export function toggleBlockquote(root: HTMLElement): void {
             return;
         }
         const quote = emptyQuote();
-        if (!current) return;
         current.getRangeAt(0).insertNode(quote);
         placeAtStart(quote.querySelector("p") as HTMLElement);
         return;

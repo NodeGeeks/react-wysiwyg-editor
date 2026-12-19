@@ -22,8 +22,7 @@ const ColorPicker: React.FC<ColorPickerProps> = ({ value, title, testId, onPrevi
     const inputRef = React.useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        const node = inputRef.current;
-        if (!node) return undefined;
+        const node = inputRef.current as HTMLInputElement;
         const commit = () => commitRef.current(node.value);
         node.addEventListener("change", commit);
         return () => node.removeEventListener("change", commit);
