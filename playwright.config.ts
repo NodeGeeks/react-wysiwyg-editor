@@ -1,4 +1,7 @@
+import { existsSync } from "fs";
 import { defineConfig, devices } from "@playwright/test";
+
+const systemChrome = "/usr/local/bin/google-chrome";
 
 export default defineConfig({
     testDir: "./e2e/playwright",
@@ -6,7 +9,7 @@ export default defineConfig({
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,
     workers: process.env.CI ? 1 : undefined,
-    reporter: "html",
+    reporter: process.env.CI ? "line" : "html",
     timeout: 30000,
     use: {
         baseURL: "http://localhost:5173",
@@ -16,7 +19,10 @@ export default defineConfig({
     projects: [
         {
             name: "chromium",
-            use: { ...devices["Desktop Chrome"] },
+            use: {
+                ...devices["Desktop Chrome"],
+                ...(existsSync(systemChrome) ? { launchOptions: { executablePath: systemChrome } } : {}),
+            },
         },
     ],
     webServer: {
@@ -24,6 +30,6 @@ export default defineConfig({
         url: "http://localhost:5173",
         cwd: "./example",
         reuseExistingServer: !process.env.CI,
-        timeout: 30000,
+        timeout: 60000,
     },
 });

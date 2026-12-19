@@ -22,13 +22,29 @@ export function findTextBlock(node: Node | null, root: HTMLElement): HTMLElement
     return null;
 }
 
+/** Wraps a text node that sits directly in the editor so block commands have a paragraph to format. */
+export function wrapLooseCaretBlock(root: HTMLElement): void {
+    const selection = window.getSelection();
+    if (!selection || !selection.rangeCount) return;
+    const node = selection.anchorNode;
+    if (!node || node.parentNode !== root || node.nodeType !== Node.TEXT_NODE) return;
+    const offset = selection.anchorOffset;
+    const paragraph = document.createElement("p");
+    root.insertBefore(paragraph, node);
+    paragraph.appendChild(node);
+    const range = document.createRange();
+    range.setStart(node, Math.min(offset, node.textContent?.length || 0));
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+}
+
 export function getTextBeforeCaret(root: HTMLElement): { block: HTMLElement; text: string } | null {
     const selection = window.getSelection();
     if (!selection || !selection.rangeCount || !selection.isCollapsed) return null;
     const range = selection.getRangeAt(0);
     if (!root.contains(range.startContainer)) return null;
-    const block = findTextBlock(range.startContainer, root);
-    if (!block) return null;
+    const block = findTextBlock(range.startContainer, root) || root;
 
     const before = range.cloneRange();
     before.selectNodeContents(block);
