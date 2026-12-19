@@ -11,7 +11,7 @@ A React rich-text editor for product surfaces such as ticket replies, CRM email,
 **Live demo:** https://nodegeeks.github.io/react-wysiwyg-editor/ after GitHub Pages is set to deploy from the Actions workflow  
 **Local demo:** `npm run demo:dev`
 
-The current source is **0.8.2**. The copy on npm stays at the last version you publish.
+The current source is **0.8.3**. The copy on npm stays at the last version you publish.
 
 ## Installation
 
@@ -168,7 +168,7 @@ Every flag defaults to `true`. `resolveFeatures(partial)` copies `DEFAULT_EDITOR
 | `bold`, `italic`, `underline`, `strikethrough` | Inline formatting |
 | `headings` | Paragraph / heading menu, and `# ` shortcuts |
 | `fontSize`, `fontFamily`, `color` | Font menus and text color |
-| `highlight` | Background color |
+| `highlight` | Yellow, green, pink, orange, and blue. The same color again removes it |
 | `clearFormatting` | Remove inline formatting |
 | `alignment` | Left, center, right |
 | `lists`, `indent` | Bullets, numbers, indent, outdent |

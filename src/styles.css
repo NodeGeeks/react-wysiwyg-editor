@@ -111,8 +111,28 @@
   padding: 0;
 }
 
+.wysiwyg-highlights {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
 .wysiwyg-highlight {
   border-bottom: 4px solid #fff3a3;
+}
+
+.wysiwyg-highlight__swatch {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid var(--wysiwyg-border);
+}
+
+.wysiwyg-highlight__swatch.is-selected {
+  outline: 2px solid var(--wysiwyg-border-focus);
+  outline-offset: 1px;
 }
 
 .wysiwyg-toolbar select {

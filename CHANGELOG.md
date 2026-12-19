@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.3
+
+- Highlight toggles off when you apply the same marker color again. The choices are yellow, green, pink, orange, and blue, instead of a full color picker.
+
 ## 0.8.2
 
 - The text-color picker applies once, when it closes, instead of recording every drag step for undo. Highlight (H) applies the highlight directly. The color swatch is the click target and is slightly taller.

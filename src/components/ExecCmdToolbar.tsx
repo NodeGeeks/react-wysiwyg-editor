@@ -5,6 +5,7 @@ import { EditorFeatures, VariableOption } from "../types/EditorFeatures";
 import { TableStyles } from "../types/TableStyles";
 import { Template } from "../types/Template";
 import { TablePopover } from "./TablePopover";
+import { DEFAULT_HIGHLIGHT_COLOR, HIGHLIGHT_COLORS } from "../utils/highlight";
 
 interface ColorPickerProps {
     value: string;
@@ -154,7 +155,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     className,
 }) => {
     const [highlightedTextColor, setHighlightedTextColor] = React.useState("#000000");
-    const highlightColor = "#fff3a3";
+    const [highlightColor, setHighlightColor] = React.useState<string>(DEFAULT_HIGHLIGHT_COLOR);
     const [showTemplateSelector, setShowTemplateSelector] = React.useState(false);
     const [showVariableSelector, setShowVariableSelector] = React.useState(false);
     const templateSelectorRef = React.useRef<HTMLDivElement>(null);
@@ -282,16 +283,32 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                         </div>
                     )}
                     {features.highlight && (
-                        <button
-                            type="button"
-                            title="Highlight"
-                            className="wysiwyg-highlight"
-                            style={{ borderBottomColor: highlightColor }}
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => onHighlight(highlightColor)}
-                        >
-                            H
-                        </button>
+                        <div className="wysiwyg-highlights">
+                            <button
+                                type="button"
+                                title="Highlight"
+                                className="wysiwyg-highlight"
+                                style={{ borderBottomColor: highlightColor }}
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={() => onHighlight(highlightColor)}
+                            >
+                                H
+                            </button>
+                            {HIGHLIGHT_COLORS.map((marker) => (
+                                <button
+                                    key={marker.id}
+                                    type="button"
+                                    title={`${marker.label} highlight`}
+                                    className={`wysiwyg-highlight__swatch${highlightColor === marker.value ? " is-selected" : ""}`}
+                                    style={{ background: marker.value }}
+                                    onMouseDown={(event) => event.preventDefault()}
+                                    onClick={() => {
+                                        setHighlightColor(marker.value);
+                                        onHighlight(marker.value);
+                                    }}
+                                />
+                            ))}
+                        </div>
                     )}
                     {features.clearFormatting && (
                         <button type="button" onClick={onClearFormatting} title="Clear formatting">{toolbarIcons.clear}</button>

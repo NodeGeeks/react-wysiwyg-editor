@@ -288,11 +288,11 @@ describe("WysiwygEditor Integration Tests", () => {
             expect(document.execCommand).toHaveBeenCalledTimes(1);
         });
 
-        it("applies highlight from the H button without a color picker", () => {
+        it("applies the selected highlighter color and offers marker swatches", () => {
             renderEditor({ content: "Test" });
             expect(screen.queryByTestId("highlight-input")).toBeNull();
-            fireEvent.click(screen.getByTitle("Highlight"));
-            expect(document.execCommand).toHaveBeenCalledWith("hiliteColor", false, "#fff3a3");
+            fireEvent.click(screen.getByTitle("Pink highlight"));
+            expect(document.execCommand).toHaveBeenCalledWith("hiliteColor", false, "#ffb3d9");
         });
     });
 

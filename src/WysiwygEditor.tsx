@@ -55,6 +55,7 @@ import { createCommentId, findCommentMark, wrapSelectionAsComment } from "./util
 import { findTextMatches, replaceAllMatches, replaceMatch, selectMatch, TextMatch } from "./utils/findReplace";
 import { UploadTarget } from "./types/upload";
 import { exitBlockquote, extendBlockquote, toggleBlockquote, unwrapBlockquoteOnBackspace } from "./utils/blockquote";
+import { toggleHighlight } from "./utils/highlight";
 import { looksLikeMarkdown, markdownToHtml } from "./utils/markdown";
 import { filesFromList, htmlCarriesDocument, uploadAccept, uploadFile } from "./utils/uploadFile";
 import { normalizePastedHtml } from "./utils/pasteHtml";
@@ -684,8 +685,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     const handleHighlight = (color: string) => {
         if (!editorRef.current || !editable) return;
         editorRef.current.focus();
-        const applied = document.execCommand("hiliteColor", false, color);
-        if (!applied) document.execCommand("backColor", false, color);
+        toggleHighlight(editorRef.current, color);
         publishContent(editorRef.current.innerHTML);
     };
     const handleClearFormatting = () => execCommand("removeFormat");
