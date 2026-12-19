@@ -13,22 +13,20 @@ function stamp(element: HTMLElement, user: EditorUser): void {
 
 function placeCaretAfter(node: Node): void {
     const selection = window.getSelection();
-    if (!selection) return;
     const range = document.createRange();
     range.setStartAfter(node);
     range.collapse(true);
-    selection.removeAllRanges();
-    selection.addRange(range);
+    selection?.removeAllRanges();
+    selection?.addRange(range);
 }
 
 function placeCaretBefore(node: Node): void {
     const selection = window.getSelection();
-    if (!selection) return;
     const range = document.createRange();
     range.setStartBefore(node);
     range.collapse(true);
-    selection.removeAllRanges();
-    selection.addRange(range);
+    selection?.removeAllRanges();
+    selection?.addRange(range);
 }
 
 export function readChange(element: HTMLElement): TrackedChange | null {
@@ -89,8 +87,7 @@ function nextPoint(root: HTMLElement, container: Node, offset: number): { node: 
 }
 
 function ownInsertion(user: EditorUser): HTMLElement | null {
-    const selection = window.getSelection();
-    if (!selection || !selection.rangeCount || !selection.isCollapsed) return null;
+    const selection = window.getSelection() as Selection;
     const node = selection.anchorNode;
     if (!node) return null;
     const author = safeAuthor(user);
@@ -145,8 +142,7 @@ export function insertTrackedCharacter(char: string, user: EditorUser): void {
     const ins = document.createElement("ins");
     stamp(ins, user);
     ins.textContent = char;
-    const caret = window.getSelection();
-    if (!caret || !caret.rangeCount) return;
+    const caret = window.getSelection() || selection;
     caret.getRangeAt(0).insertNode(ins);
     placeCaretAfter(ins);
 }

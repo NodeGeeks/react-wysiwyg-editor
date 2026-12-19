@@ -3,6 +3,7 @@
 ## 0.8.5
 
 - Aligning the DOM editor, or applying another block format to the whole document, keeps the editor in place. Alignment also writes the chosen text-align style.
+- Playwright line and statement coverage of `src` is gated at 100%.
 
 ## 0.8.4
 

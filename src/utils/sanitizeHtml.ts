@@ -99,8 +99,9 @@ export function sanitizeHtml(html: string): string {
         return html || "";
     }
 
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, "text/html");
+    const parsed = document.createElement("template");
+    parsed.innerHTML = html;
+    const body = parsed.content;
 
     const sanitizeNode = (node: Node): Node | null => {
         if (node.nodeType === Node.TEXT_NODE) {
@@ -155,7 +156,7 @@ export function sanitizeHtml(html: string): string {
     };
 
     const result = document.createElement("div");
-    Array.from(doc.body.childNodes).forEach((node) => {
+    Array.from(body.childNodes).forEach((node) => {
         const sanitized = sanitizeNode(node);
         if (sanitized) {
             result.appendChild(sanitized);

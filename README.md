@@ -361,7 +361,7 @@ npm run test:coverage
 
 The Playwright suite covers the playground and the Cloudscape demo: basic formatting, lists, tables, paste, shortcuts, comments, and tracked changes.
 
-`npm run test:coverage` instruments the demo, runs Jest and Playwright, and fails if Playwright line or statement coverage of `src` is below 70%. The HTML report is written to `coverage/e2e-report`.
+`npm run test:coverage` instruments the demo, runs Jest and Playwright, and fails if Playwright line or statement coverage of `src` is below 100%. The HTML report is written to `coverage/e2e-report`.
 
 `npm publish` runs `prepublishOnly`, which is lint, test, and build. The published tarball contains `dist/`, `README.md`, `CHANGELOG.md`, and `LICENSE`. Entry points are `dist/index.cjs` (CommonJS), `dist/index.esm.js` (ESM), `dist/index.d.ts`, and `dist/styles.css`.
 

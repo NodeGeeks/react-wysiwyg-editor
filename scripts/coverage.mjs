@@ -11,7 +11,7 @@ const coverageRoot = path.join(root, "coverage");
 const unitDir = path.join(coverageRoot, "unit");
 const e2eRawDir = path.join(coverageRoot, "e2e-raw");
 const reportDir = path.join(coverageRoot, "e2e-report");
-const target = 70;
+const target = 100;
 
 function run(command, args, env = {}) {
     const result = spawnSync(command, args, {

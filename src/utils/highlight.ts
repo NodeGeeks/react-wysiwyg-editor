@@ -68,8 +68,7 @@ function unwrapHighlight(element: HTMLElement): void {
     const style = element.getAttribute("style");
     if (!style || !style.trim() || style.trim() === ";") element.removeAttribute("style");
     if (element.tagName === "SPAN" && element.attributes.length === 0) {
-        const parent = element.parentNode;
-        if (!parent) return;
+        const parent = element.parentNode as Node;
         while (element.firstChild) parent.insertBefore(element.firstChild, element);
         element.remove();
     }

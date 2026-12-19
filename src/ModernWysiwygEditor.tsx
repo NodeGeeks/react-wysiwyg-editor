@@ -186,28 +186,14 @@ class RichEditor {
         if (!selection || selection.rangeCount === 0) return;
 
         const range = selection.getRangeAt(0);
-        if (!range) return;
 
         // Check if the selection is within or contains the same formatting
         const currentNode = range.commonAncestorContainer;
-        let existingFormat = this.findParentWithTag(currentNode, tagName);
-
-        // If no direct parent found, check if selection contains the tag
-        if (!existingFormat && !range.collapsed) {
-            // Check if selection contains or is contained by the tag
-            let node = currentNode;
-            while (node && node.nodeType === Node.TEXT_NODE) {
-                node = node.parentNode as Node;
-            }
-            if (node && node !== this.editorElement && node.nodeName.toLowerCase() === tagName.toLowerCase()) {
-                existingFormat = node as HTMLElement;
-            }
-        }
+        const existingFormat = this.findParentWithTag(currentNode, tagName);
 
         if (existingFormat && existingFormat !== this.editorElement) {
             // Remove formatting
-            const parent = existingFormat.parentNode;
-            if (!parent) return;
+            const parent = existingFormat.parentNode as Node;
 
             // If the selection is inside the formatted element
             if (range.commonAncestorContainer === existingFormat || 
@@ -364,8 +350,6 @@ class RichEditor {
      * and ensuring proper block structure
      */
     public normalizeContent(): void {
-        if (!this.editorElement) return;
-
         // Merge adjacent identical inline elements
         const mergeableElements = ["strong", "em", "u", "strike", "s", "code", "mark"];
 
@@ -427,11 +411,6 @@ class RichEditor {
             this.state.content = this.state.history[this.state.historyIndex];
             this.setContent?.(this.state.content);
         }
-    }
-
-    public clearHistory(): void {
-        this.state.history = [this.state.content];
-        this.state.historyIndex = 0;
     }
 
 }

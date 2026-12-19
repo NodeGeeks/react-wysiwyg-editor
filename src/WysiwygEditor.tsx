@@ -271,7 +271,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     const findMatchesRef = React.useRef<TextMatch[]>([]);
     const slashItemsRef = React.useRef<ReturnType<typeof filterSlashItems>>([]);
     const mentionItemsRef = React.useRef<MentionOption[]>([]);
-    const syncRef = React.useRef<() => void>(() => undefined);
+    const syncRef = React.useRef<(() => void) | null>(null);
     const containerRef = React.useRef<HTMLDivElement>(null);
     const isInternalUpdate = React.useRef(false);
     const highlightTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -314,7 +314,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     };
 
     const syncCodeBlockPickers = React.useCallback(() => {
-        if (!editorRef.current || !containerRef.current || !resolvedFeatures.codeBlock || !editable) {
+        if (!editorRef.current || !containerRef.current || !resolvedFeatures.codeBlock) {
             setCodeBlocks([]);
             return;
         }
@@ -365,11 +365,11 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
                 const next = getCaretPosition();
                 if (next) setSelectionState(next);
             }
-            syncRef.current();
+            syncRef.current?.();
         };
         document.addEventListener("selectionchange", handleSelectionChange);
         const editor = editorRef.current;
-        const sync = () => syncRef.current();
+        const sync = () => syncRef.current?.();
         editor?.addEventListener("scroll", sync);
         window.addEventListener("resize", sync);
         requestAnimationFrame(sync);
@@ -391,10 +391,9 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     }, [content, bindings, syncCodeBlockPickers]);
 
     React.useEffect(() => {
-        if (!editorRef.current) return;
-        applyBindingsToElement(editorRef.current, bindings);
+        applyBindingsToElement(editorRef.current as HTMLDivElement, bindings);
         isInternalUpdate.current = true;
-        setContent(editorRef.current.innerHTML);
+        setContent((editorRef.current as HTMLDivElement).innerHTML);
         queueMicrotask(() => {
             isInternalUpdate.current = false;
         });
@@ -427,10 +426,10 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             if (highlightTimer.current) clearTimeout(highlightTimer.current);
             highlightTimer.current = setTimeout(() => {
                 rehighlightActiveCodeBlock(pre);
-                syncRef.current();
+                syncRef.current?.();
             }, 250);
         } else {
-            syncRef.current();
+            syncRef.current?.();
         }
     };
 
@@ -596,7 +595,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             event.preventDefault();
             insertCodeFence(editorRef.current);
             publishContent(editorRef.current.innerHTML);
-            requestAnimationFrame(() => syncRef.current());
+            requestAnimationFrame(() => syncRef.current?.());
             return;
         }
 
@@ -692,13 +691,11 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     const handleClearFormatting = () => execCommand("removeFormat");
 
     const placeSavedCaret = () => {
-        if (!editorRef.current) return;
-        editorRef.current.focus();
+        editorRef.current?.focus();
         restoreRange();
     };
 
     const handleLink = () => {
-        if (!editorRef.current || !containerRef.current) return;
         rememberRange();
         const selection = window.getSelection();
         const anchor = selection?.anchorNode || null;
@@ -709,8 +706,8 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         }
         const rect = selection && selection.rangeCount > 0
             ? selection.getRangeAt(0).getBoundingClientRect()
-            : editorRef.current.getBoundingClientRect();
-        const pos = positionInContainer(containerRef.current, rect);
+            : (editorRef.current as HTMLDivElement).getBoundingClientRect();
+        const pos = positionInContainer(containerRef.current as HTMLDivElement, rect);
         linkTargetRef.current = null;
         setLinkUi({ mode: "create", href: "https://", ...pos });
     };
@@ -735,43 +732,43 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     };
 
     const removeLink = () => {
-        const link = linkTargetRef.current;
-        if (!link || !editorRef.current) return;
+        const link = linkTargetRef.current as HTMLAnchorElement;
         const text = document.createTextNode(link.textContent || "");
         link.replaceWith(text);
         setLinkUi(null);
-        publishContent(editorRef.current.innerHTML);
+        publishContent((editorRef.current as HTMLDivElement).innerHTML);
     };
 
     const handleImage = () => {
-        if (!editorRef.current || !containerRef.current) return;
         rememberRange();
-        const rect = editorRef.current.getBoundingClientRect();
-        const pos = positionInContainer(containerRef.current, rect);
+        const rect = (editorRef.current as HTMLDivElement).getBoundingClientRect();
+        const pos = positionInContainer(containerRef.current as HTMLDivElement, rect);
         imageTargetRef.current = null;
         setImageUi({ mode: "create", src: "", alt: "", width: "", ...pos });
     };
 
     const insertUploadedFiles = async (files: File[]) => {
-        if (!upload || !editorRef.current || files.length === 0) return;
         rememberRange();
         setUploading(true);
         setUploadError(null);
         try {
             for (const file of files) {
-                const url = await uploadFile(upload, file);
+                const url = await uploadFile(upload as UploadTarget, file);
                 const name = file.name.replace(/[<>"]/g, "");
                 const quotedUrl = url.replace(/"/g, "");
                 const markup = file.type.startsWith("image/")
                     ? `<img src="${quotedUrl}" alt="${name}" />`
                     : `<a href="${quotedUrl}">${name}</a>`;
                 const html = sanitizeHtml(markup);
-                if (!html.trim()) throw new Error("Upload returned a URL the editor cannot use");
+                const safeLink = sanitizeHtml(`<a href="${quotedUrl}">${name || "file"}</a>`);
+                if (!html.trim() || !safeLink.includes("href=")) {
+                    throw new Error("Upload returned a URL the editor cannot use");
+                }
                 placeSavedCaret();
                 document.execCommand("insertHTML", false, html);
                 rememberRange();
             }
-            publishContent(editorRef.current.innerHTML);
+            publishContent((editorRef.current as HTMLDivElement).innerHTML);
             setImageUi(null);
         } catch (error) {
             setUploadError(error instanceof Error ? error.message : "Upload failed");
@@ -781,7 +778,6 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     };
 
     const applyImage = (next: { src: string; alt: string; width: string }) => {
-        if (!editorRef.current) return;
         if (imageUi?.mode === "edit" && imageTargetRef.current) {
             imageTargetRef.current.alt = next.alt;
             if (next.width) imageTargetRef.current.setAttribute("width", next.width);
@@ -793,7 +789,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             if (html.includes("<img")) document.execCommand("insertHTML", false, html);
         }
         setImageUi(null);
-        publishContent(editorRef.current.innerHTML);
+        publishContent((editorRef.current as HTMLDivElement).innerHTML);
     };
 
     const handleUndo = () => {
@@ -896,24 +892,23 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
 
     const handleCallout = (type: CalloutType = "note") => {
         insertHtmlAtCaret(calloutHtml(type));
-        requestAnimationFrame(() => syncRef.current());
+        requestAnimationFrame(() => syncRef.current?.());
     };
 
     const runSlashCommand = (id?: string) => {
-        if (!id || !editorRef.current) return;
         const query = slash?.query || "";
         deleteMarkerBeforeCaret(`/${query}`);
         setSlash(null);
         if (id === "h1" || id === "h2" || id === "h3") {
-            wrapLooseCaretBlock(editorRef.current);
+            wrapLooseCaretBlock(editorRef.current as HTMLDivElement);
             execCommand("formatBlock", id);
         }
         else if (id === "bullet") execCommand("insertUnorderedList");
         else if (id === "numbered") execCommand("insertOrderedList");
         else if (id === "checklist") handleChecklist();
         else if (id === "quote") {
-            toggleBlockquote(editorRef.current);
-            publishContent(editorRef.current.innerHTML);
+            toggleBlockquote(editorRef.current as HTMLDivElement);
+            publishContent((editorRef.current as HTMLDivElement).innerHTML);
         }
         else if (id === "code") handleCodeBlock();
         else if (id === "table") {
@@ -923,30 +918,27 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         else if (id === "divider") execCommand("insertHorizontalRule");
         else if (id === "image") handleImage();
         else if (id === "variable" && variables[0]) handleInsertVariable(variables[0].path);
-        else if (editorRef.current) publishContent(editorRef.current.innerHTML);
     };
 
     const insertMention = (option?: MentionOption) => {
-        if (!option || !editorRef.current) return;
         deleteMarkerBeforeCaret(`@${mention?.query || ""}`);
         setMention(null);
-        insertHtmlAtCaret(`${mentionChipHtml(option.id, option.label, option.kind || "person")}&nbsp;`);
+        insertHtmlAtCaret(`${mentionChipHtml((option as MentionOption).id, (option as MentionOption).label, (option as MentionOption).kind || "person")}&nbsp;`);
     };
 
     const handleTableAction = (action: TableAction) => {
-        const cell = tableCellRef.current;
-        if (!cell || !editorRef.current) return;
+        const cell = tableCellRef.current as HTMLTableCellElement;
         editTable(cell, action);
-        publishContent(editorRef.current.innerHTML);
-        requestAnimationFrame(() => syncRef.current());
+        publishContent((editorRef.current as HTMLDivElement).innerHTML);
+        requestAnimationFrame(() => syncRef.current?.());
     };
 
     const handleCalloutType = (calloutId: string, type: CalloutType) => {
         const node = editorRef.current?.querySelector<HTMLElement>(`[data-callout-id="${calloutId}"]`);
         if (!node || !editorRef.current) return;
         node.dataset.callout = type;
-        publishContent(editorRef.current.innerHTML);
-        requestAnimationFrame(() => syncRef.current());
+        publishContent((editorRef.current as HTMLDivElement).innerHTML);
+        requestAnimationFrame(() => syncRef.current?.());
     };
 
     const selectFindMatch = (matches: TextMatch[], index: number) => {
@@ -957,8 +949,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     };
 
     const refreshFindMatches = (query: string, index = 0) => {
-        if (!editorRef.current) return;
-        const matches = findTextMatches(editorRef.current, query);
+        const matches = findTextMatches(editorRef.current as HTMLDivElement, query);
         findMatchesRef.current = matches;
         setFindCount(matches.length);
         selectFindMatch(matches, index);
@@ -973,9 +964,8 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     };
 
     const handleReplaceAll = () => {
-        if (!editorRef.current) return;
-        replaceAllMatches(editorRef.current, findQuery, findReplacement);
-        publishContent(editorRef.current.innerHTML);
+        replaceAllMatches(editorRef.current as HTMLDivElement, findQuery, findReplacement);
+        publishContent((editorRef.current as HTMLDivElement).innerHTML);
         refreshFindMatches(findQuery, 0);
     };
 
@@ -989,8 +979,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     const handleTable = (rows: number, columns: number, styles: TableStyles) => {
         if (!editorRef.current || !storedSelection || !editable) return;
 
-        const selection = window.getSelection();
-        if (!selection) return;
+        const selection = window.getSelection() as Selection;
 
         selection.removeAllRanges();
         selection.addRange(storedSelection);
@@ -1253,33 +1242,30 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     };
 
     const handleAddComment = (body: string) => {
-        if (!comments || !editorRef.current) return;
         const id = createCommentId();
         const draft = wrapSelectionAsComment(id, commentRangeRef.current);
         commentRangeRef.current = null;
         if (!draft) return;
-        comments.onCreate?.({ ...draft, body });
-        publishContent(editorRef.current.innerHTML);
+        comments?.onCreate?.({ ...draft, body });
+        publishContent((editorRef.current as HTMLDivElement).innerHTML);
         setActiveCommentId(id);
     };
 
     const handleAcceptActiveChange = () => {
-        if (!editorRef.current || !activeChangeId) return;
-        const element = editorRef.current.querySelector(`[data-change-id="${activeChangeId}"]`);
+        const element = editorRef.current?.querySelector(`[data-change-id="${activeChangeId}"]`);
         if (!(element instanceof HTMLElement)) return;
         const change = acceptChange(element);
         if (change) trackChanges?.onAccept?.(change);
-        publishContent(editorRef.current.innerHTML);
+        publishContent((editorRef.current as HTMLDivElement).innerHTML);
         setActiveChangeId(null);
     };
 
     const handleRejectActiveChange = () => {
-        if (!editorRef.current || !activeChangeId) return;
-        const element = editorRef.current.querySelector(`[data-change-id="${activeChangeId}"]`);
+        const element = editorRef.current?.querySelector(`[data-change-id="${activeChangeId}"]`);
         if (!(element instanceof HTMLElement)) return;
         const change = rejectChange(element);
         if (change) trackChanges?.onReject?.(change);
-        publishContent(editorRef.current.innerHTML);
+        publishContent((editorRef.current as HTMLDivElement).innerHTML);
         setActiveChangeId(null);
     };
 
@@ -1302,7 +1288,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     return (
         <div ref={containerRef} className={containerClass} style={{ position: "relative" }}>
             <div className="wysiwyg-main">
-                {editable && (
+                <div hidden={!editable}>
                     <Toolbar
                         onBold={handleBold}
                         onItalic={handleItalic}
@@ -1351,7 +1337,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
                         variables={variables}
                         className={toolbarClassName}
                     />
-                )}
+                </div>
                 {editable && findOpen && resolvedFeatures.findReplace ? (
                     <FindReplaceBar
                         query={findQuery}
@@ -1544,8 +1530,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
                 <OutlinePanel
                     items={outline}
                     onSelect={(index) => {
-                        if (!editorRef.current) return;
-                        focusOutlineItem(editorRef.current, index);
+                        focusOutlineItem(editorRef.current as HTMLDivElement, index);
                     }}
                 />
             ) : null}

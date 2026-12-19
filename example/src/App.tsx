@@ -17,6 +17,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { WysiwygEditor, type Bindings, type CommentThread } from '../../src';
 import '../../src/styles.css';
 import './App.css';
+import CoverageHarness from './pages/CoverageHarness';
 import DomPlayground from './pages/DomPlayground';
 import WysiwygPlayground from './pages/WysiwygPlayground';
 import { Scenario, ScenarioId, scenarios } from './scenarios';
@@ -270,6 +271,7 @@ export default function App() {
         <Route path="/" element={<CloudscapeDemo />} />
         <Route path="/wysiwyg-editor" element={<WysiwygPlayground />} />
         <Route path="/dom-editor" element={<DomPlayground />} />
+        <Route path="/coverage-harness" element={<CoverageHarness />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
