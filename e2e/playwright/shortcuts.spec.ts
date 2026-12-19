@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { openPlayground } from "./helpers";
 
 test.describe("Typing shortcuts and the slash menu", () => {

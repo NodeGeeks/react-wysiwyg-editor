@@ -11,7 +11,7 @@ A React rich-text editor for product surfaces such as ticket replies, CRM email,
 **Live demo:** https://nodegeeks.github.io/react-wysiwyg-editor/ after GitHub Pages is set to deploy from the Actions workflow  
 **Local demo:** `npm run demo:dev`
 
-The current source is **0.8.4**. The copy on npm stays at the last version you publish.
+The current source is **0.8.5**. The copy on npm stays at the last version you publish.
 
 ## Installation
 
@@ -356,9 +356,12 @@ npm run lint
 npm run build
 npm run demo:dev
 npm run test:e2e:playwright
+npm run test:coverage
 ```
 
 The Playwright suite covers the playground and the Cloudscape demo: basic formatting, lists, tables, paste, shortcuts, comments, and tracked changes.
+
+`npm run test:coverage` instruments the demo, runs Jest and Playwright, and fails if Playwright line or statement coverage of `src` is below 70%. The HTML report is written to `coverage/e2e-report`.
 
 `npm publish` runs `prepublishOnly`, which is lint, test, and build. The published tarball contains `dist/`, `README.md`, `CHANGELOG.md`, and `LICENSE`. Entry points are `dist/index.cjs` (CommonJS), `dist/index.esm.js` (ESM), `dist/index.d.ts`, and `dist/styles.css`.
 

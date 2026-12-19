@@ -2,6 +2,8 @@ import { existsSync } from "fs";
 import { defineConfig, devices } from "@playwright/test";
 
 const systemChrome = "/usr/local/bin/google-chrome";
+const coverage = process.env.COVERAGE === "1";
+const port = coverage ? 5174 : 5173;
 
 export default defineConfig({
     testDir: "./e2e/playwright",
@@ -12,7 +14,7 @@ export default defineConfig({
     reporter: process.env.CI ? "line" : "html",
     timeout: 30000,
     use: {
-        baseURL: "http://localhost:5173",
+        baseURL: `http://localhost:${port}`,
         trace: "on-first-retry",
         screenshot: "only-on-failure",
     },
@@ -26,10 +28,12 @@ export default defineConfig({
         },
     ],
     webServer: {
-        command: "npm run dev",
-        url: "http://localhost:5173",
+        command: coverage
+            ? `COVERAGE=1 npm run dev -- --port ${port} --strictPort`
+            : "npm run dev",
+        url: `http://localhost:${port}`,
         cwd: "./example",
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: coverage ? false : !process.env.CI,
         timeout: 60000,
     },
 });

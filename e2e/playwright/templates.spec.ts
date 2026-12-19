@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { openPlayground } from "./helpers";
 
 test.describe("Templates and bindings", () => {

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 /**
  * E2E tests for the ModernEditorComponent (DOM-manipulation based) using Playwright.
@@ -212,5 +212,97 @@ test.describe("ModernEditorComponent (DOM Editor) E2E", () => {
 
         const text = await editor.textContent();
         expect(text).toContain("Hello");
+    });
+
+    test("alignment, lists, and table insertion change the document", async ({ page }) => {
+        const editor = page.locator(".modern-editor");
+        await editor.click();
+        await page.keyboard.type("Aligned");
+        await editor.evaluate((root) => {
+            const range = document.createRange();
+            range.selectNodeContents(root);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+        });
+        await page.click("[title=\"Align Center\"]");
+        await expect(editor).toContainText("Aligned");
+        await expect(editor.locator("[style*='text-align: center'], [style*='text-align:center']")).toHaveCount(1);
+
+        await editor.evaluate((root) => {
+            const range = document.createRange();
+            range.selectNodeContents(root);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+        });
+        await page.click("[title=\"Bullet List\"]");
+        await expect(editor.locator("ul")).toContainText("Aligned");
+        await editor.evaluate((root) => {
+            const range = document.createRange();
+            range.selectNodeContents(root);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+        });
+        await page.click("[title=\"Number List\"]");
+        await expect(editor.locator("ol")).toContainText("Aligned");
+
+        await page.click("[title=\"Insert Table\"]");
+        await page.locator(".table-popup input").nth(0).fill("2");
+        await page.locator(".table-popup input").nth(1).fill("3");
+        await page.locator(".table-popup").getByRole("button", { name: "Insert Table" }).click();
+        await expect(editor.locator("table tr")).toHaveCount(2);
+        await expect(editor.locator("table tr").first().locator("td")).toHaveCount(3);
+    });
+
+    test("paste keeps safe HTML and binding edits refresh the template", async ({ page }) => {
+        const editor = page.locator(".modern-editor");
+        await editor.click();
+        await editor.evaluate((root) => {
+            const transfer = new DataTransfer();
+            transfer.setData("text/html", "<p>Safe <strong>paste</strong></p><script>window.__pwned=true</script>");
+            transfer.setData("text/plain", "Safe paste");
+            root.dispatchEvent(new ClipboardEvent("paste", { clipboardData: transfer, bubbles: true, cancelable: true }));
+        });
+        await expect(editor.locator("strong")).toContainText("paste");
+        await expect(editor.locator("script")).toHaveCount(0);
+
+        await page.locator("select").selectOption("Welcome Email");
+        await expect(editor).toContainText("John");
+        await page.locator("input[placeholder=\"First Name\"]").fill("Riley");
+        await expect(editor).toContainText("Riley");
+    });
+
+    test("bold toggles off and plain paste becomes paragraphs", async ({ page }) => {
+        const editor = page.locator(".modern-editor");
+        await editor.click();
+        await page.keyboard.type("Toggle");
+        await editor.evaluate((root) => {
+            const range = document.createRange();
+            range.selectNodeContents(root);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+        });
+        await page.click("[title=\"Bold\"]");
+        await expect(editor.locator("strong")).toContainText("Toggle");
+        await editor.locator("strong").evaluate((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+        });
+        await page.click("[title=\"Bold\"]");
+        await expect(editor.locator("strong")).toHaveCount(0);
+
+        await editor.evaluate((root) => {
+            const transfer = new DataTransfer();
+            transfer.setData("text/plain", "One\nTwo");
+            root.dispatchEvent(new ClipboardEvent("paste", { clipboardData: transfer, bubbles: true, cancelable: true }));
+        });
+        await expect(editor).toContainText("One");
+        await expect(editor).toContainText("Two");
     });
 });
