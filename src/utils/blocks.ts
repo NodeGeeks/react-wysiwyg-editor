@@ -1,6 +1,6 @@
 import { toggleBlockquote } from "./blockquote";
 import { createCodeBlockElement, placeCaretInCodeBlock } from "./codeHighlight";
-import { deleteMarkerBeforeCaret, escapeHtml } from "./editorDom";
+import { deleteMarkerBeforeCaret, escapeHtml, wrapLooseCaretBlock } from "./editorDom";
 
 export const CHECKLIST_CLASS = "wysiwyg-checklist";
 export const CALLOUT_CLASS = "wysiwyg-callout";
@@ -223,6 +223,11 @@ export function applyShortcut(action: ShortcutAction, marker: string): void {
     }
 
     if (action.type === "heading") {
+        const anchor = window.getSelection()?.anchorNode;
+        const root = anchor instanceof Element
+            ? anchor.closest(".nodegeeks-react-wysiwyg-editor")
+            : anchor?.parentElement?.closest(".nodegeeks-react-wysiwyg-editor");
+        if (root instanceof HTMLElement) wrapLooseCaretBlock(root);
         document.execCommand("formatBlock", false, action.level);
         return;
     }

@@ -44,7 +44,7 @@ import {
 } from "./utils/blocks";
 import { bindingChipHtml, applyBindingsToElement, processBindings } from "./utils/bindings";
 import { collectOutline, countDocument, DocumentStats, focusOutlineItem, OutlineItem } from "./utils/documentStats";
-import { deleteMarkerBeforeCaret, getTextBeforeCaret, positionInContainer } from "./utils/editorDom";
+import { deleteMarkerBeforeCaret, findTextBlock, getTextBeforeCaret, positionInContainer, wrapLooseCaretBlock } from "./utils/editorDom";
 import { ReviewBar } from "./components/ReviewBar";
 import {
     CollaborationAdapter,
@@ -672,6 +672,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     const handleStrikethrough = () => execCommand("strikeThrough");
 
     const handleHeading = (level: string) => {
+        if (editorRef.current) wrapLooseCaretBlock(editorRef.current);
         execCommand("formatBlock", level === "p" ? "p" : level);
     };
 
@@ -819,9 +820,19 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         });
     };
 
-    const handleAlignLeft = () => execCommand("justifyLeft");
-    const handleAlignCenter = () => execCommand("justifyCenter");
-    const handleAlignRight = () => execCommand("justifyRight");
+    const handleAlign = (align: "left" | "center" | "right") => {
+        if (!editorRef.current || !editable) return;
+        editorRef.current.focus();
+        wrapLooseCaretBlock(editorRef.current);
+        const anchor = window.getSelection()?.anchorNode || null;
+        const block = findTextBlock(anchor, editorRef.current);
+        if (block) block.style.textAlign = align;
+        else execCommand(align === "left" ? "justifyLeft" : align === "center" ? "justifyCenter" : "justifyRight");
+        publishContent(editorRef.current.innerHTML);
+    };
+    const handleAlignLeft = () => handleAlign("left");
+    const handleAlignCenter = () => handleAlign("center");
+    const handleAlignRight = () => handleAlign("right");
     const handleBulletList = () => execCommand("insertUnorderedList");
     const handleOrderedList = () => execCommand("insertOrderedList");
     const handleIndent = () => execCommand("indent");
@@ -893,7 +904,10 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         const query = slash?.query || "";
         deleteMarkerBeforeCaret(`/${query}`);
         setSlash(null);
-        if (id === "h1" || id === "h2" || id === "h3") execCommand("formatBlock", id);
+        if (id === "h1" || id === "h2" || id === "h3") {
+            wrapLooseCaretBlock(editorRef.current);
+            execCommand("formatBlock", id);
+        }
         else if (id === "bullet") execCommand("insertUnorderedList");
         else if (id === "numbered") execCommand("insertOrderedList");
         else if (id === "checklist") handleChecklist();
@@ -1139,8 +1153,11 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
         }
 
         if (comments) {
-            const mark = inside ? findCommentMark(anchor, editor) : null;
-            setActiveCommentId(mark?.dataset.commentId || null);
+            const reviewing = Boolean(document.activeElement?.closest(".wysiwyg-review"));
+            if (!reviewing) {
+                const mark = inside ? findCommentMark(anchor, editor) : null;
+                setActiveCommentId(mark?.dataset.commentId || null);
+            }
             const canMark = Boolean(inside && selection && selection.rangeCount > 0 && !selection.isCollapsed && selection.toString().trim());
             if (canMark && selection) {
                 commentRangeRef.current = selection.getRangeAt(0).cloneRange();

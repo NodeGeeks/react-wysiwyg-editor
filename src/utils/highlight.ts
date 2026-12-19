@@ -80,6 +80,37 @@ function applyHighlight(color: string): void {
     if (!applied) document.execCommand("backColor", false, color);
 }
 
+function offsetIn(root: HTMLElement, node: Node, offset: number): number {
+    const probe = document.createRange();
+    probe.selectNodeContents(root);
+    probe.setEnd(node, offset);
+    return probe.toString().length;
+}
+
+function pointAt(root: HTMLElement, target: number): { node: Node; offset: number } {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let remaining = target;
+    let current = walker.nextNode();
+    while (current) {
+        const length = current.textContent?.length || 0;
+        if (remaining <= length) return { node: current, offset: remaining };
+        remaining -= length;
+        current = walker.nextNode();
+    }
+    return { node: root, offset: root.childNodes.length };
+}
+
+function restoreOffsets(root: HTMLElement, start: number, end: number): void {
+    const from = pointAt(root, start);
+    const to = pointAt(root, end);
+    const range = document.createRange();
+    range.setStart(from.node, from.offset);
+    range.setEnd(to.node, to.offset);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+}
+
 /**
  * Applies a highlighter color, or removes it when the selection is already that color.
  * Returns `"removed"` or `"applied"`.
@@ -92,13 +123,17 @@ export function toggleHighlight(root: HTMLElement, color: string): "removed" | "
         return "applied";
     }
     const range = selection.getRangeAt(0);
+    const start = offsetIn(root, range.startContainer, range.startOffset);
+    const end = offsetIn(root, range.endContainer, range.endOffset);
     const marks = elementsTouching(range, root);
     const same = marks.filter((element) => inlineBackground(element) === target);
     if (same.length > 0 && same.length === marks.length) {
         same.forEach(unwrapHighlight);
+        restoreOffsets(root, start, end);
         return "removed";
     }
     marks.forEach(unwrapHighlight);
+    restoreOffsets(root, start, end);
     applyHighlight(color);
     return "applied";
 }
