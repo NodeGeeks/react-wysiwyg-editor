@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { editorHtml, openDemo, paste, selectText } from "./helpers";
 
 test.describe("Product presets", () => {

@@ -181,7 +181,7 @@ class RichEditor {
      * // To toggle italic formatting
      * toggleFormat("i");
      */
-    public toggleFormat(tagName: string): void {
+    public toggleFormat(tagName: string, attributes?: Record<string, string>): void {
         const selection = window.getSelection();
         if (!selection || selection.rangeCount === 0) return;
 
@@ -199,12 +199,12 @@ class RichEditor {
             while (node && node.nodeType === Node.TEXT_NODE) {
                 node = node.parentNode as Node;
             }
-            if (node && node.nodeName.toLowerCase() === tagName.toLowerCase()) {
+            if (node && node !== this.editorElement && node.nodeName.toLowerCase() === tagName.toLowerCase()) {
                 existingFormat = node as HTMLElement;
             }
         }
 
-        if (existingFormat) {
+        if (existingFormat && existingFormat !== this.editorElement) {
             // Remove formatting
             const parent = existingFormat.parentNode;
             if (!parent) return;
@@ -221,6 +221,7 @@ class RichEditor {
         } else {
             // Apply formatting
             const element = document.createElement(tagName);
+            if (attributes?.style) element.setAttribute("style", attributes.style);
             
             try {
                 // Handle collapsed selection (cursor position)
@@ -471,7 +472,7 @@ export const ModernEditorComponent: React.FC<ModernEditorProps> = ({
     return (
         <div className="modern-editor-container wysiwyg-container">
             <Toolbar
-                onFormat={(format) => editorInstanceRef.current?.toggleFormat(format)}
+                onFormat={(format, attributes) => editorInstanceRef.current?.toggleFormat(format, attributes)}
                 templates={templates}
                 onTable={(rows, cols, styles) => {
                     editorInstanceRef.current?.insertTable(rows, cols, styles);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.5
+
+- Aligning the DOM editor, or applying another block format to the whole document, keeps the editor in place. Alignment also writes the chosen text-align style.
+
 ## 0.8.4
 
 - Typing shortcuts and the slash menu work on a fresh empty document. Align Left replaces a previous alignment. Switching highlighter color keeps the selection. A comment thread stays open while you reply.

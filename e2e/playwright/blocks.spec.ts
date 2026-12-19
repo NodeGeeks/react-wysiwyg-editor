@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { editorHtml, openPlayground, typeIn } from "./helpers";
 
 test.describe("Lists and blocks", () => {

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { openPlayground } from "./helpers";
 
 async function insertTable(page: import("@playwright/test").Page, rows: number, columns: number) {
