@@ -325,7 +325,16 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                         </button>
                     )}
                     {features.codeBlock && <button type="button" onClick={onCodeBlock} title="Code Block">{toolbarIcons.code}</button>}
-                    {features.callout && <button type="button" onClick={onCallout} title="Callout">{toolbarIcons.callout}</button>}
+                    {features.callout && (
+                        <button
+                            type="button"
+                            title="Callout"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={onCallout}
+                        >
+                            {toolbarIcons.callout}
+                        </button>
+                    )}
                     {features.horizontalRule && <button type="button" onClick={onHorizontalRule} title="Horizontal Rule">{toolbarIcons.hr}</button>}
                 </div>
             )}

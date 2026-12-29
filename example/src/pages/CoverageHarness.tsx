@@ -84,6 +84,17 @@ function FormatProbe() {
   return <p data-testid="format-probe">Format probe</p>;
 }
 
+function SanitizeEditor() {
+  const [content, setContent] = useState('<p>Safe start</p><script>window.__pwned = true</script><iframe src="https://example.com"></iframe><a href="javascript:alert(1)">bad link</a><img src="x" onerror="window.__pwned = true" alt="bad image">');
+  return (
+    <section>
+      <h2>Sanitize editor</h2>
+      <button type="button" onClick={() => setContent('<p>Updated</p><svg onload="window.__pwned = true"></svg><a href="data:text/html,hi">data link</a><style>body{background:red}</style>')}>Replace content</button>
+      <WysiwygEditor ariaLabel="Sanitize editor" content={content} setContent={setContent} />
+    </section>
+  );
+}
+
 function UnmountEditor() {
   const [mounted, setMounted] = useState(true);
   const [content, setContent] = useState('<p>Temporary</p>');
@@ -154,6 +165,7 @@ export default function CoverageHarness() {
         label="Callout editor"
         initial={'<div class="wysiwyg-callout" data-callout="note" data-callout-id="callout-1"><p>Note body</p></div>'}
       />
+      <SanitizeEditor />
       <UnmountEditor />
       <FormatProbe />
     </main>

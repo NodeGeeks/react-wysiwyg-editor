@@ -254,7 +254,7 @@ test.describe("Review, upload, and limits", () => {
         const editor = await openDemo(page, "CRM / sales email", "CRM / sales email editor");
         await editor.click();
         await page.keyboard.press("Control+End");
-        await page.keyboard.type(` ${"word ".repeat(190)}`);
+        await page.keyboard.insertText(` ${"word ".repeat(190)}`);
         await expect(page.getByTestId("word-count").locator("visible=true")).toHaveClass(/is-over/);
     });
 });

@@ -573,7 +573,17 @@ test.describe("Remaining editor paths", () => {
         await page.getByTitle("Replace", { exact: true }).click();
         await page.getByTitle("Replace all", { exact: true }).click();
 
-        await editor.click();
+        await editor.evaluate((root) => {
+            const paragraph = document.createElement("p");
+            paragraph.appendChild(document.createElement("br"));
+            root.appendChild(paragraph);
+            const range = document.createRange();
+            range.selectNodeContents(paragraph);
+            range.collapse(true);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+        });
         await page.keyboard.type("Docs");
         await selectText(editor, "Docs");
         await page.getByTitle("Add Link", { exact: true }).click();
