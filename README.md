@@ -198,7 +198,16 @@ Every flag defaults to `true`. `resolveFeatures(partial)` copies `DEFAULT_EDITOR
 
 ## Saved HTML
 
-The editor stores structural HTML, not a private document format. Render it later with the same stylesheet, inside an element that has `class="nodegeeks-react-wysiwyg-editor"`, or the checklist, callout, chip, and code-block rules will not apply.
+The editor stores structural HTML, not a private document format. Import `nodegeeks-react-wysiwyg-editor/styles.css` and render the saved markup inside an element with `class="nodegeeks-react-wysiwyg-content"`. That class applies the editor's base content styles for checklists, callouts, chips, code blocks, tables, comments, and tracked changes, without editor chrome such as the resize handle. `class="nodegeeks-react-wysiwyg-editor"` still applies those same content rules.
+
+```html
+<link rel="stylesheet" href="node_modules/nodegeeks-react-wysiwyg-editor/styles.css" />
+<article class="nodegeeks-react-wysiwyg-content">
+  <!-- saved HTML -->
+</article>
+```
+
+Host CSS loaded after the package stylesheet can override those rules. Match the package selector, for example `.article .wysiwyg-callout[data-callout="warning"]`. Theme variables (`--wysiwyg-*`) work on the content wrapper the same way they work on the editor. Do not inject a `<style>` tag into the saved document: `sanitizeHtml` strips style tags.
 
 ```html
 <ul class="wysiwyg-checklist">

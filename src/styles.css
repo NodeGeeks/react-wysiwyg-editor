@@ -210,8 +210,15 @@
   position: absolute;
 }
 
-.nodegeeks-react-wysiwyg-editor .template-binding,
-.nodegeeks-react-wysiwyg-editor .wysiwyg-chip {
+.nodegeeks-react-wysiwyg-content {
+  font-family: var(--wysiwyg-font);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--wysiwyg-text);
+}
+
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .template-binding,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .wysiwyg-chip {
   display: inline-block;
   background: var(--wysiwyg-binding-bg);
   border: 0;
@@ -223,24 +230,24 @@
   user-select: none;
 }
 
-.nodegeeks-react-wysiwyg-editor .wysiwyg-mention {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .wysiwyg-mention {
   background: #f2f3f3;
   color: var(--wysiwyg-text);
 }
 
-.nodegeeks-react-wysiwyg-editor pre,
-.nodegeeks-react-wysiwyg-editor code {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) pre,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) code {
   background: var(--wysiwyg-code-bg);
   border-radius: 4px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-.nodegeeks-react-wysiwyg-editor pre {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) pre {
   padding: 10px 12px;
   overflow-x: auto;
 }
 
-.nodegeeks-react-wysiwyg-editor pre.wysiwyg-code-block {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) pre.wysiwyg-code-block {
   position: relative;
   margin: 12px 0;
   padding-top: 36px;
@@ -250,7 +257,7 @@
   tab-size: 2;
 }
 
-.nodegeeks-react-wysiwyg-editor pre.wysiwyg-code-block code {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) pre.wysiwyg-code-block code {
   background: transparent;
   padding: 0;
   display: block;
@@ -355,76 +362,76 @@
 }
 
 /* Prism token colors — clean Google Docs-like palette */
-.nodegeeks-react-wysiwyg-editor .token.comment,
-.nodegeeks-react-wysiwyg-editor .token.prolog,
-.nodegeeks-react-wysiwyg-editor .token.doctype,
-.nodegeeks-react-wysiwyg-editor .token.cdata {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.comment,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.prolog,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.doctype,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.cdata {
   color: #6a737d;
 }
 
-.nodegeeks-react-wysiwyg-editor .token.punctuation {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.punctuation {
   color: #24292f;
 }
 
-.nodegeeks-react-wysiwyg-editor .token.property,
-.nodegeeks-react-wysiwyg-editor .token.tag,
-.nodegeeks-react-wysiwyg-editor .token.boolean,
-.nodegeeks-react-wysiwyg-editor .token.number,
-.nodegeeks-react-wysiwyg-editor .token.constant,
-.nodegeeks-react-wysiwyg-editor .token.symbol,
-.nodegeeks-react-wysiwyg-editor .token.deleted {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.property,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.tag,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.boolean,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.number,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.constant,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.symbol,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.deleted {
   color: #0550ae;
 }
 
-.nodegeeks-react-wysiwyg-editor .token.selector,
-.nodegeeks-react-wysiwyg-editor .token.attr-name,
-.nodegeeks-react-wysiwyg-editor .token.string,
-.nodegeeks-react-wysiwyg-editor .token.char,
-.nodegeeks-react-wysiwyg-editor .token.builtin,
-.nodegeeks-react-wysiwyg-editor .token.inserted {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.selector,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.attr-name,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.string,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.char,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.builtin,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.inserted {
   color: #0a3069;
 }
 
-.nodegeeks-react-wysiwyg-editor .token.operator,
-.nodegeeks-react-wysiwyg-editor .token.entity,
-.nodegeeks-react-wysiwyg-editor .token.url,
-.nodegeeks-react-wysiwyg-editor .language-css .token.string,
-.nodegeeks-react-wysiwyg-editor .style .token.string {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.operator,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.entity,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.url,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .language-css .token.string,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .style .token.string {
   color: #953800;
 }
 
-.nodegeeks-react-wysiwyg-editor .token.atrule,
-.nodegeeks-react-wysiwyg-editor .token.attr-value,
-.nodegeeks-react-wysiwyg-editor .token.keyword {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.atrule,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.attr-value,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.keyword {
   color: #cf222e;
 }
 
-.nodegeeks-react-wysiwyg-editor .token.function,
-.nodegeeks-react-wysiwyg-editor .token.class-name {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.function,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.class-name {
   color: #8250df;
 }
 
-.nodegeeks-react-wysiwyg-editor .token.regex,
-.nodegeeks-react-wysiwyg-editor .token.important,
-.nodegeeks-react-wysiwyg-editor .token.variable {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.regex,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.important,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .token.variable {
   color: #953800;
 }
 
-.nodegeeks-react-wysiwyg-editor blockquote {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) blockquote {
   margin: 0.5em 0;
   padding: 0.25em 0 0.25em 12px;
   border-left: 3px solid var(--wysiwyg-border);
   color: var(--wysiwyg-muted);
 }
 
-.nodegeeks-react-wysiwyg-editor table {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) table {
   border-collapse: collapse;
   width: 100%;
   margin: 8px 0;
 }
 
-.nodegeeks-react-wysiwyg-editor td,
-.nodegeeks-react-wysiwyg-editor th {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) td,
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) th {
   border: 1px solid var(--wysiwyg-border);
   padding: 8px;
 }
@@ -451,19 +458,19 @@
   min-width: 0;
 }
 
-.nodegeeks-react-wysiwyg-editor ul.wysiwyg-checklist {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) ul.wysiwyg-checklist {
   list-style: none;
   padding-left: 0;
   margin: 8px 0;
 }
 
-.nodegeeks-react-wysiwyg-editor ul.wysiwyg-checklist li {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) ul.wysiwyg-checklist li {
   position: relative;
   padding-left: 28px;
   margin: 4px 0;
 }
 
-.nodegeeks-react-wysiwyg-editor ul.wysiwyg-checklist li::before {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) ul.wysiwyg-checklist li::before {
   content: "";
   position: absolute;
   left: 2px;
@@ -476,17 +483,17 @@
   cursor: pointer;
 }
 
-.nodegeeks-react-wysiwyg-editor ul.wysiwyg-checklist li[data-checked="true"] {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) ul.wysiwyg-checklist li[data-checked="true"] {
   color: var(--wysiwyg-muted);
   text-decoration: line-through;
 }
 
-.nodegeeks-react-wysiwyg-editor ul.wysiwyg-checklist li[data-checked="true"]::before {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) ul.wysiwyg-checklist li[data-checked="true"]::before {
   background: var(--wysiwyg-border-focus);
   border-color: var(--wysiwyg-border-focus);
 }
 
-.nodegeeks-react-wysiwyg-editor ul.wysiwyg-checklist li[data-checked="true"]::after {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) ul.wysiwyg-checklist li[data-checked="true"]::after {
   content: "";
   position: absolute;
   left: 7px;
@@ -499,22 +506,22 @@
   pointer-events: none;
 }
 
-.nodegeeks-react-wysiwyg-editor .wysiwyg-callout {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .wysiwyg-callout {
   margin: 12px 0;
   padding: 28px 12px 8px;
   border-radius: 8px;
   background: #f2f8fd;
 }
 
-.nodegeeks-react-wysiwyg-editor .wysiwyg-callout[data-callout="warning"] {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .wysiwyg-callout[data-callout="warning"] {
   background: #fff8e8;
 }
 
-.nodegeeks-react-wysiwyg-editor .wysiwyg-callout[data-callout="tip"] {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .wysiwyg-callout[data-callout="tip"] {
   background: #f2f8f3;
 }
 
-.nodegeeks-react-wysiwyg-editor .wysiwyg-callout p {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .wysiwyg-callout p {
   margin: 0;
 }
 
@@ -701,17 +708,17 @@
 
 .wysiwyg-review__panel p { margin: 0 0 4px; }
 
-.nodegeeks-react-wysiwyg-editor .wysiwyg-comment {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) .wysiwyg-comment {
   background: #fff3bf;
   border-bottom: 2px solid #f5c518;
 }
 
-.nodegeeks-react-wysiwyg-editor ins.wysiwyg-change {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) ins.wysiwyg-change {
   background: #e7f6e7;
   text-decoration: none;
 }
 
-.nodegeeks-react-wysiwyg-editor del.wysiwyg-change {
+:is(.nodegeeks-react-wysiwyg-editor, .nodegeeks-react-wysiwyg-content) del.wysiwyg-change {
   background: #fde8e8;
   text-decoration: line-through;
 }

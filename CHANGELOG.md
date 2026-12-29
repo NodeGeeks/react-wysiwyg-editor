@@ -2,6 +2,7 @@
 
 ## 0.8.5
 
+- Saved HTML can be rendered with `class="nodegeeks-react-wysiwyg-content"`. That class applies the editor's base content styles without editor chrome. `class="nodegeeks-react-wysiwyg-editor"` still applies those content rules. Host CSS can override either class.
 - Aligning the DOM editor, or applying another block format to the whole document, keeps the editor in place. Alignment also writes the chosen text-align style.
 - Playwright line and statement coverage of `src` is gated at 100%.
 - Inserting a callout while the caret is already in one, or in a code block, places the new callout after that block, instead of nesting it inside.

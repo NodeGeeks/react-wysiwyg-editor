@@ -84,6 +84,27 @@ test.describe("Knowledge base article", () => {
         await expect(page.getByTestId("outline-panel").locator("visible=true")).toContainText("First 15 minutes");
     });
 
+    test("output preview uses the editor content styles and still accepts host CSS", async ({ page }) => {
+        const editor = await openDemo(page, "Knowledge base", "Knowledge base editor");
+        const preview = page.locator(".demo-preview").locator("visible=true");
+        await expect(preview).toHaveClass(/nodegeeks-react-wysiwyg-content/);
+        await expect(preview).not.toHaveClass(/nodegeeks-react-wysiwyg-editor/);
+
+        const editorCallout = editor.locator(".wysiwyg-callout");
+        const previewCallout = preview.locator(".wysiwyg-callout");
+        await expect(previewCallout).toHaveCSS("background-color", await editorCallout.evaluate((node) => getComputedStyle(node).backgroundColor));
+        await expect(preview.locator("ul.wysiwyg-checklist")).toHaveCSS("list-style-type", "none");
+        await expect(preview.locator("pre.wysiwyg-code-block")).toHaveCSS("background-color", "rgb(248, 249, 250)");
+        await expect(preview.locator("td").first()).toHaveCSS("border-top-style", "solid");
+        await expect(preview).toHaveCSS("resize", "none");
+
+        await page.addStyleTag({
+            content: ".demo-preview .wysiwyg-callout[data-callout=\"warning\"] { background: rgb(255, 0, 0); }",
+        });
+        await expect(previewCallout).toHaveCSS("background-color", "rgb(255, 0, 0)");
+        await expect(editorCallout).toHaveCSS("background-color", "rgb(255, 248, 232)");
+    });
+
     test("checklist item toggles from the checkbox gutter", async ({ page }) => {
         const editor = await openDemo(page, "Knowledge base", "Knowledge base editor");
         const item = editor.locator("ul.wysiwyg-checklist li").first();

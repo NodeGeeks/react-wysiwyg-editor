@@ -171,7 +171,7 @@ function ScenarioPanel({ scenario }: { scenario: Scenario }) {
         }
       >
         <div
-          className="demo-preview"
+          className="demo-preview nodegeeks-react-wysiwyg-content"
           dangerouslySetInnerHTML={{ __html: content || '<p><em>Nothing to preview yet.</em></p>' }}
         />
         <Box margin={{ top: 'm' }} variant="code">
