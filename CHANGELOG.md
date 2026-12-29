@@ -4,6 +4,8 @@
 
 - Aligning the DOM editor, or applying another block format to the whole document, keeps the editor in place. Alignment also writes the chosen text-align style.
 - Playwright line and statement coverage of `src` is gated at 100%.
+- Inserting a callout while the caret is already in one, or in a code block, places the new callout after that block, instead of nesting it inside.
+- The image popover ignores a URL the sanitizer strips, including `javascript:` sources.
 
 ## 0.8.4
 

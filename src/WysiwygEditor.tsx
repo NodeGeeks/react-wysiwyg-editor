@@ -786,7 +786,7 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
             placeSavedCaret();
             const width = next.width ? ` width="${next.width.replace(/[^\d]/g, "")}"` : "";
             const html = sanitizeHtml(`<img src="${next.src.replace(/"/g, "")}" alt="${next.alt.replace(/"/g, "")}"${width} />`);
-            if (html.includes("<img")) document.execCommand("insertHTML", false, html);
+            if (/<img\b[^>]*\ssrc="/i.test(html)) document.execCommand("insertHTML", false, html);
         }
         setImageUi(null);
         publishContent((editorRef.current as HTMLDivElement).innerHTML);
@@ -891,6 +891,37 @@ export const WysiwygEditor: React.FC<WysiwygEditorProps> = ({
     const handleChecklist = () => insertHtmlAtCaret(checklistHtml());
 
     const handleCallout = (type: CalloutType = "note") => {
+        const editor = editorRef.current;
+        if (!editor || !editable) return;
+        const anchor = window.getSelection()?.anchorNode || null;
+        const host = anchor instanceof Element ? anchor : anchor?.parentElement;
+        const code = findCodeBlock(anchor, editor);
+        const current = host?.closest(`.${CALLOUT_CLASS}`);
+        const reference = code && editor.contains(code)
+            ? code
+            : current && editor.contains(current)
+                ? current
+                : null;
+        if (reference) {
+            const holder = document.createElement("div");
+            holder.innerHTML = sanitizeHtml(calloutHtml(type));
+            const next = holder.firstElementChild;
+            if (next) {
+                reference.after(next);
+                const paragraph = next.querySelector("p");
+                if (paragraph) {
+                    const range = document.createRange();
+                    range.selectNodeContents(paragraph);
+                    range.collapse(true);
+                    const selection = window.getSelection();
+                    selection?.removeAllRanges();
+                    selection?.addRange(range);
+                }
+                publishContent(editor.innerHTML);
+                requestAnimationFrame(() => syncRef.current?.());
+                return;
+            }
+        }
         insertHtmlAtCaret(calloutHtml(type));
         requestAnimationFrame(() => syncRef.current?.());
     };

@@ -120,7 +120,7 @@ These run when the marker is the entire text of the current block and you press 
 | `[] `, `[ ] `, or `- [ ] ` | Checklist |
 | `> ` | Quote |
 
-Inside a quote, Shift+Enter adds another line and Enter ends the quote. Backspace at the start of the quote removes it. The quote button does the same toggle, and it will not place a quote inside a code block.
+Inside a quote, Shift+Enter adds another line and Enter ends the quote. Backspace at the start of the quote removes it. The quote button does the same toggle, and it will not place a quote inside a code block. A second callout is placed after the current callout, and a callout started from a code block is placed after that block.
 
 A line that is exactly three backticks becomes a code block. `/` at the start of a block opens the insert menu (headings, lists, checklist, quote, code, table, callouts, divider, image, variable). The menu only lists commands the current `features` allow.
 
@@ -359,7 +359,7 @@ npm run test:e2e:playwright
 npm run test:coverage
 ```
 
-The Playwright suite covers the playground and the Cloudscape demo: basic formatting, lists, tables, paste, shortcuts, comments, and tracked changes.
+The Playwright suite covers the playground and the Cloudscape demo: turning each format on and off, lists, tables, paste, shortcuts, comments, tracked changes, and HTML sanitization.
 
 `npm run test:coverage` instruments the demo, runs Jest and Playwright, and fails if Playwright line or statement coverage of `src` is below 100%. The HTML report is written to `coverage/e2e-report`.
 
